@@ -4,9 +4,10 @@ import { canonicalLink, ownsSubdomain } from "@/helpers/canonicalLink";
 import { embedFrameAncestors, isEmbedPath, isEmbedServedOnHiddenSite } from "@/helpers/embed";
 import { isNoindexHost } from "@/helpers/noindexHost";
 import { isAllowedWhenPublicSiteHidden, isPublicSiteHidden } from "@/helpers/publicSite";
+import { SITE_DOMAIN } from "@/helpers/siteDomain";
 
-const INTERNAL_HOSTS = ["localhost", "b1.church", "localtest.me"];
-const INTERNAL_SUFFIXES = [".b1.church", ".localtest.me", ".localhost", ".up.railway.app", ".vercel.app"];
+const INTERNAL_HOSTS = ["localhost", SITE_DOMAIN, "localtest.me"];
+const INTERNAL_SUFFIXES = ["." + SITE_DOMAIN, ".localtest.me", ".localhost", ".up.railway.app", ".vercel.app"];
 const CACHE_TTL = 10 * 60_000;
 const CACHE_MAX = 5000;
 // Subdomains are [a-z0-9] only, so this never resolves to a church (vs. the host rewrite guessing one).
@@ -81,7 +82,7 @@ const lookupSite = async (host: string) => {
       const res = await fetch(apiBase() + "/domains/public/lookup/" + encodeURIComponent(host), { signal: AbortSignal.timeout(3000) });
       if (res.ok) {
         const data = await res.json().catch((): null => null);
-        if (data?.subDomain) entry.site = data.subDomain + ".b1.church";
+        if (data?.subDomain) entry.site = data.subDomain + "." + SITE_DOMAIN;
         entry.exp = Date.now() + CACHE_TTL;
         if (cache.size >= CACHE_MAX) cache.clear();
         cache.set(host, entry);
@@ -102,7 +103,7 @@ export async function middleware(req: NextRequest) {
   // Caddy sends the visitor's domain in X-Church-Host because Vercel overwrites x-forwarded-host; trusted only if it maps to this subdomain.
   let publicHost: string | null = null;
   const claimed = (req.headers.get("x-church-host") || "").split(":")[0].trim().toLowerCase();
-  if (claimed && host.endsWith(".b1.church") && !INTERNAL_SUFFIXES.some((s) => claimed.endsWith(s)) && ownsSubdomain(host, await lookupSite(claimed))) {
+  if (claimed && host.endsWith("." + SITE_DOMAIN) && !INTERNAL_SUFFIXES.some((s) => claimed.endsWith(s)) && ownsSubdomain(host, await lookupSite(claimed))) {
     publicHost = claimed;
     headers.set("x-public-host", claimed);
   }
@@ -113,7 +114,7 @@ export async function middleware(req: NextRequest) {
     headers.set("x-site", site || UNKNOWN_SITE);
   }
   // Self-hosted: whatever the host, an unmatched request renders the instance's default church.
-  if (SELF_HOSTED && !site) headers.set("x-site", (process.env.DEFAULT_CHURCH_SLUG || "church") + ".b1.church");
+  if (SELF_HOSTED && !site) headers.set("x-site", (process.env.DEFAULT_CHURCH_SLUG || "church") + "." + SITE_DOMAIN);
 
   const pathname = req.nextUrl.pathname;
   const embed = isEmbedPath(pathname);

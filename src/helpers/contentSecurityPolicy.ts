@@ -47,6 +47,8 @@ export const FRAME_ANCESTORS = [
   "'self'",
   "https://*.b1.church",
   "https://b1.church",
+  "https://*.flockandfund.com",
+  "https://flockandfund.com",
   "https://*.churchapps.org",
   "https://churchapps.org",
   "https://lessons.church",
