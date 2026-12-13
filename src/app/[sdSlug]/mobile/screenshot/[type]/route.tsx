@@ -31,7 +31,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
 
   const { churchName, primaryColor, favicon } = await loadChurchAppearance(sdSlug);
   const displayName = churchName || sdSlug;
-  const bgColor = primaryColor || "#0D47A1";
+  const bgColor = primaryColor || "#2B4C7E";
 
   const iconSize = type === "wide" ? 200 : 240;
   const titleSize = type === "wide" ? 72 : 56;

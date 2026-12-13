@@ -29,7 +29,7 @@ const MobileThemeContext = createContext<MobileThemeContextValue>({
 
 export const useMobileThemeMode = () => useContext(MobileThemeContext);
 
-const DEFAULT_PRIMARY = "#1765C1";
+const DEFAULT_PRIMARY = "#2B4C7E";
 
 const darkInputStyles = {
   "html[data-mobile-theme=\"dark\"] .MuiInputBase-input": { color: "var(--mb-text)" },

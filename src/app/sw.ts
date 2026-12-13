@@ -154,7 +154,7 @@ const updateAppBadge = async (count: number) => {
 
 self.addEventListener("push", (event) => {
   const payload = safeParsePushData(event);
-  const title = payload.title || "B1";
+  const title = payload.title || "Flock & Fund";
   const body = payload.body || "";
   const target = deriveClickUrl(payload);
   event.waitUntil(
@@ -174,8 +174,8 @@ self.addEventListener("push", (event) => {
 
         await self.registration.showNotification(title, {
           body,
-          icon: "/images/logo-icon.png",
-          badge: "/images/logo-icon.png",
+          icon: "/mobile/icon/192",
+          badge: "/images/notification-badge.png",
           data: {
             ...payload,
             url: target,

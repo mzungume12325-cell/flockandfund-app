@@ -7,7 +7,7 @@ type Params = Promise<{ sdSlug: string; size: string }>;
 
 const getInitials = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "B1";
+  if (parts.length === 0) return "F&F";
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
@@ -22,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   const { churchName, primaryColor, favicon } = await loadChurchAppearance(sdSlug);
   const fallbackInitials = sdSlug.substring(0, 2).toUpperCase();
   const initials = churchName ? getInitials(churchName) : fallbackInitials;
-  const bgColor = primaryColor || "#0D47A1";
+  const bgColor = primaryColor || "#2B4C7E";
 
   if (favicon) {
     try {

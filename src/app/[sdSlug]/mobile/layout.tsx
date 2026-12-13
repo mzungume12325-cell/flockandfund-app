@@ -29,7 +29,7 @@ export async function generateViewport({ params }: { params: LayoutParams }): Pr
   const { sdSlug } = await params;
   const { primaryColor } = await loadChurchAppearance(sdSlug);
   // Status bar matches the app background (derived from the brand hue), not the raw primary.
-  const brand = isValidHex(primaryColor) ? primaryColor : "#1765C1";
+  const brand = isValidHex(primaryColor) ? primaryColor : "#2B4C7E";
   return {
     themeColor: [
       { media: "(prefers-color-scheme: light)", color: mix(brand, "#FFFFFF", 0.955) },

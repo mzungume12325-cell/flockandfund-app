@@ -18,7 +18,7 @@ import { useHashScroll } from "@/hooks/useHashScroll";
 if (typeof window !== "undefined") EnvironmentHelper.init();
 
 const mobileMuiTheme = createTheme({
-  palette: { primary: { main: "#0D47A1" }, secondary: { main: "#444444" } },
+  palette: { primary: { main: "#2B4C7E" }, secondary: { main: "#444444" } },
   shape: { borderRadius: 14 },
   typography: { fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
   components: { MuiButton: { styleOverrides: { root: { textTransform: "none", borderRadius: 999, fontWeight: 600, boxShadow: "none" } } } }
