@@ -34,6 +34,7 @@ export class EnvironmentHelper {
     }
     EnvironmentHelper.Common.init(stage || "");
     if (stage === "selfhost") EnvironmentHelper.initSelfHost();
+    if (stage === "prod" && process.env.NEXT_PUBLIC_API_BASE) EnvironmentHelper.initOwnServers();
 
     ApiHelper.apiConfigs = [
       { keyName: "MembershipApi", url: EnvironmentHelper.Common.MembershipApi, jwt: "", permissions: [] },
@@ -69,6 +70,19 @@ export class EnvironmentHelper {
     common.GoogleAnalyticsTag = "";
     EnvironmentHelper.LessonsApi = "https://api.lessons.church";
     EnvironmentHelper.LessonsUrl = "https://lessons.church";
+  };
+
+  // Flock & Fund: a "prod" build pointed at our own Api. Common.initProd hard-codes ChurchApps' servers and
+  // B1's Google Analytics tag; NEXT_PUBLIC_API_BASE (and the other NEXT_PUBLIC_ values) replace them here.
+  static initOwnServers = () => {
+    const common = EnvironmentHelper.Common;
+    const base = (process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/$/, "");
+    for (const mod of ["Membership", "Attendance", "Content", "Giving", "Messaging", "Doing", "Reporting"] as const) common[`${mod}Api` as const] = base + "/" + mod.toLowerCase();
+    common.MessagingApiSocket = process.env.NEXT_PUBLIC_MESSAGING_API_SOCKET || "";
+    common.ContentRoot = process.env.NEXT_PUBLIC_CONTENT_ROOT || common.ContentRoot;
+    common.B1Root = process.env.NEXT_PUBLIC_B1_ROOT || common.B1Root;
+    common.B1AdminRoot = process.env.NEXT_PUBLIC_B1ADMIN_ROOT || "";
+    common.GoogleAnalyticsTag = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS || "";
   };
 
   static initDev = () => {
