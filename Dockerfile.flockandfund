@@ -1,0 +1,35 @@
+# Flock & Fund: multi-church production build ({subdomain}.flockandfund.com), pointed at our own Api.
+# B1's Dockerfile builds the single-church "selfhost" stage. NEXT_PUBLIC_* values are inlined at build time,
+# so they come in as build args (Railway passes service variables of the same name).
+FROM node:24-slim AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json yarn.lock .yarnrc.yml ./
+RUN yarn install --immutable && yarn postinstall
+COPY . .
+ARG NEXT_PUBLIC_STAGE=prod
+ARG NEXT_PUBLIC_API_BASE
+ARG NEXT_PUBLIC_SITE_DOMAIN
+ARG NEXT_PUBLIC_MESSAGING_API_SOCKET
+ARG NEXT_PUBLIC_CONTENT_ROOT
+ARG NEXT_PUBLIC_B1_ROOT
+ARG NEXT_PUBLIC_LESSONS_API
+ARG NEXT_PUBLIC_GOOGLE_RECAPTCHA_SITE_KEY
+ARG NEXT_PUBLIC_BYPASS_RECAPTCHA
+ENV NEXT_PUBLIC_STAGE=$NEXT_PUBLIC_STAGE NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE NEXT_PUBLIC_SITE_DOMAIN=$NEXT_PUBLIC_SITE_DOMAIN \
+    NEXT_PUBLIC_MESSAGING_API_SOCKET=$NEXT_PUBLIC_MESSAGING_API_SOCKET NEXT_PUBLIC_CONTENT_ROOT=$NEXT_PUBLIC_CONTENT_ROOT \
+    NEXT_PUBLIC_B1_ROOT=$NEXT_PUBLIC_B1_ROOT NEXT_PUBLIC_LESSONS_API=$NEXT_PUBLIC_LESSONS_API \
+    NEXT_PUBLIC_GOOGLE_RECAPTCHA_SITE_KEY=$NEXT_PUBLIC_GOOGLE_RECAPTCHA_SITE_KEY NEXT_PUBLIC_BYPASS_RECAPTCHA=$NEXT_PUBLIC_BYPASS_RECAPTCHA \
+    NEXT_STAGE=prod NEXT_OUTPUT_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1
+RUN yarn build
+
+FROM node:24-slim
+WORKDIR /app
+ENV NODE_ENV=production NEXT_STAGE=prod PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
+  CMD node -e "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "server.js"]
