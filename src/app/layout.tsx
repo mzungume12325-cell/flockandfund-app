@@ -9,8 +9,8 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: "ChurchApps",
-  description: "Open Source Software for Churches"
+  title: "Flock & Fund",
+  description: "Church management and giving, made for His glory"
 };
 
 export const viewport = {
