@@ -191,7 +191,9 @@ export const GroupResourcesTab = ({ groupId, canEdit }: Props) => {
       if (fileInputRef.current) fileInputRef.current.value = "";
       load();
     } catch (e) {
-      setUploadError((e as Error | undefined)?.message || Locale.label("mobile.group.uploadFailed"));
+      // The server refuses a request over its size limit (a file sent inside it grows by a third); say so plainly.
+      const message = (e as Error | undefined)?.message || "";
+      setUploadError(message.includes("request entity too large") ? Locale.label("mobile.group.uploadTooBig") : message || Locale.label("mobile.group.uploadFailed"));
       setUploadProgress(-1);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
