@@ -620,7 +620,7 @@ test.describe("Mobile group chat feed toggles", () => {
     await expect(dialog.getByTestId("group-chat-feed-label")).toHaveText(/Announcements/i);
     await expect(dialog.getByRole("button", { name: /^Back to chat$/i })).toHaveCount(0);
     await expect(dialog.getByText(/Only group leaders can post announcements/i)).toBeVisible();
-    await expect(dialog.getByPlaceholder(/Send a message/i)).toHaveCount(0);
+    await expect(dialog.getByPlaceholder(/Message the group/i)).toHaveCount(0);
   });
 
   test("with both feeds off, the Messages section and Open chat are gone", async ({ page }) => {
@@ -639,7 +639,7 @@ test.describe("Mobile group chat feed toggles", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 15000 });
     await expect(dialog.getByTestId("group-chat-feed-label")).toHaveText(/Chat/i);
-    await expect(dialog.getByPlaceholder(/Send a message/i)).toBeVisible();
+    await expect(dialog.getByPlaceholder(/Message the group/i)).toBeVisible();
   });
 });
 

@@ -52,7 +52,7 @@ export function GroupMuteSwitch({ groupId }: { groupId: string }) {
       <Row
         title={label}
         subtitle={Locale.label("mobile.group.muteGroupHelp")}
-        trailing={<Switch checked={muted} disabled={!isFetched || saving} onChange={(e) => setMuted(e.target.checked)} slotProps={{ input: { "aria-label": label } }} data-testid="group-mute-switch" />}
+        trailing={<Switch checked={muted} disabled={!isFetched || saving} onChange={(e) => setMuted(e.target.checked)} slotProps={{ input: { "aria-label": label } }} data-testid="group-mute-switch" sx={{ height: 44, py: "15px", "& .MuiSwitch-switchBase": { top: 3 } }} />}
         data-testid="group-mute-row"
       />
       {failed && <Typography role="alert" sx={{ fontSize: 13, color: tc.error }}>{Locale.label("mobile.group.muteGroupFailed")}</Typography>}

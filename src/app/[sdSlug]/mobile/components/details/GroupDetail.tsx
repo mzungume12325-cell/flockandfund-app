@@ -3,23 +3,23 @@
 import React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Box, Button, Skeleton, Snackbar, Typography } from "@mui/material";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import LinkIcon from "@mui/icons-material/Link";
-import SendIcon from "@mui/icons-material/Send";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import { ApiHelper, DateHelper, Locale, PersonHelper, SUBSCRIPTION_MESSAGE_TYPE, UserHelper } from "@churchapps/apphelper";
 import { MarkdownPreviewLight } from "@churchapps/apphelper/markdown";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Permissions, type ContactInfoInterface, type EventInterface, type GroupInterface, type GroupJoinRequestInterface, type PersonInterface, type PlanInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { getFirstDayOfWeek } from "@/helpers/firstDayOfWeek";
-import { mobileTheme } from "../mobileTheme";
-import { BackVerb, PageHead, PersonAvatar, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, SearchField, Sheet, StatusBadge, TextLink, Thumb, useSliceView } from "../kit";
+import { mobileTheme, onBackgroundVars } from "../mobileTheme";
+import { ledBy, peopleCount } from "../../helpers/memberGroups";
+import { BackVerb, PageHead, PersonAvatar, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, SearchField, Sheet, StatusBadge, TextLink, useSliceView } from "../kit";
 import { GroupCalendarTab, GroupNextEvent, type EventRow } from "../group/GroupCalendarTab";
 import { GroupAttendanceTab } from "../group/GroupAttendanceTab";
 import { GroupMeetingsList, MeetingNoteSheet, listedMeetings, toHtmlDate, type MeetingSession } from "../group/GroupMeetings";
 import { GroupResourcesTab, ResourceRow, isHttpUrl, useGroupResources } from "../group/GroupResourcesTab";
-import { GroupChatModal, type ChatSubTab } from "../group/GroupChatModal";
+import { GroupChatModal, type ChatPerson, type ChatSubTab } from "../group/GroupChatModal";
 import { CreateEventModal } from "../group/CreateEventModal";
 import { GroupPlansTab } from "../group/GroupPlansTab";
 import { GroupSetList } from "../group/GroupSetList";
@@ -75,6 +75,26 @@ const SLICES: SliceKey[] = [
 ];
 
 const tc = mobileTheme.colors;
+
+// Figma "Member app — Group": on a phone every part of the page is its own card, with gold labels. Wider screens keep the one plate.
+const cardsSx = {
+  bgcolor: { xs: "transparent", md: tc.surface },
+  border: { xs: 0, md: `1px solid ${tc.border}` },
+  borderRadius: { xs: 0, md: "16px" },
+  display: { xs: "flex", md: "block" },
+  flexDirection: "column",
+  gap: "16px",
+  "& > .plate-sec": {
+    bgcolor: { xs: tc.surface, md: "transparent" },
+    border: { xs: `1px solid ${tc.border}`, md: 0 },
+    borderRadius: { xs: "16px", md: 0 },
+    px: { xs: "12px", md: "24px" },
+    py: { xs: "12px", md: "22px" }
+  },
+  "& > .plate-sec + .plate-sec": { borderTop: { xs: `1px solid ${tc.border}`, md: `1px solid ${tc.border}` } },
+  "& > .plate-sec > div:first-of-type > h2": { color: tc.goldText, fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px" }
+} as const;
+const pageLabelSx = { ...onBackgroundVars, fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", color: tc.textSecondary, m: 0 } as const;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const truncate = (s: string, max = 120) => (s.length > max ? s.slice(0, max - 1) + "…" : s);
@@ -414,27 +434,31 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
     );
   };
 
+  const leaderNames = (members || []).filter((m) => m.leader && m.person?.name?.display).map((m) => m.person?.name?.display);
+  const bannerLine = [
+    members && members.length > 0 ? peopleCount(members.length, { one: Locale.label("mobile.groups.personCountOne"), many: Locale.label("mobile.groups.peopleCount") }) : "",
+    ledBy(leaderNames, { one: Locale.label("mobile.groups.ledBy"), two: Locale.label("mobile.groups.ledByTwo"), more: Locale.label("mobile.groups.ledByMore") })
+  ].filter(Boolean).join(" · ");
+  const joinAction = renderJoinAction();
+
+  // Figma "Banner": the group's name on the brand colour, how many are in it and who leads it.
   const identity = (
-    <>
-      {group.photoUrl && <Box sx={{ display: { xs: "none", md: "block" }, mb: "16px" }}><Thumb src={group.photoUrl} alt={groupName} width="100%" height="auto" /></Box>}
-      <PageHead
-        title={groupName}
-        lede={(schedule || isLeader) ? (
-          <>
-            {schedule && <Box>{schedule}</Box>}
-            {isLeader && <PillRow sx={{ mt: "12px" }}><Pill qualifier={`· ${Locale.label("mobile.details.leader")}`}>{Locale.label("mobile.group.you")}</Pill></PillRow>}
-          </>
-        ) : undefined}
-      >
-        {isMember && chatEnabled && (
-          <Button variant="contained" startIcon={<ChatBubbleOutlineIcon />} onClick={openChat} data-testid="group-open-chat">
-            {Locale.label("mobile.group.openChat")}
-          </Button>
-        )}
-        {renderJoinAction()}
+    <Box sx={{ px: { xs: "16px", md: 0 }, pb: { xs: "16px", md: 0 } }}>
+      <Box data-testid="group-banner" sx={{ bgcolor: tc.primary, color: tc.onPrimary, borderRadius: "24px", p: "16px", display: "flex", flexDirection: "column", gap: "4px" }}>
+        <Box aria-hidden sx={{ width: 44, height: 44, flex: "none", borderRadius: "50%", overflow: "hidden", bgcolor: tc.gold, color: "#1A1917", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {group.photoUrl
+            ? <Box component="img" src={group.photoUrl} alt="" onError={(e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.display = "none"; }} sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            : <GroupsOutlinedIcon sx={{ fontSize: 24 }} />}
+        </Box>
+        <Typography component="h1" sx={{ fontFamily: mobileTheme.fonts.serif, fontSize: 28, lineHeight: "36px", fontWeight: 600, letterSpacing: "-0.25px", color: "inherit", overflowWrap: "anywhere" }}>{groupName}</Typography>
+        {bannerLine && <Typography data-testid="group-banner-line" sx={{ fontSize: 15, lineHeight: "22px", color: "inherit", overflowWrap: "anywhere" }}>{bannerLine}</Typography>}
+        {schedule && <Typography sx={{ fontSize: 15, lineHeight: "22px", color: "inherit", opacity: 0.85, overflowWrap: "anywhere" }}>{schedule}</Typography>}
+      </Box>
+      <Box sx={{ ...onBackgroundVars, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", mt: "12px", "&:empty": { display: "none" } }}>
+        {joinAction}
         <ShareGroupAction group={group} />
-      </PageHead>
-    </>
+      </Box>
+    </Box>
   );
 
   const aboutSection = (
@@ -496,15 +520,43 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
   };
 
   const plate = (
-    <Plate>
+    <Plate sx={cardsSx}>
       {groupId && (
-        <PlateSection title={Locale.label("mobile.group.nextEvent")} action={allLink("events", Locale.label("mobile.group.allEvents"))}>
+        <PlateSection title={Locale.label("mobile.groups.nextUp")} action={allLink("events", Locale.label("mobile.group.allEvents"))}>
           <GroupNextEvent groupId={groupId} isMember={isMember} />
         </PlateSection>
       )}
       {groupId && <GroupWeeklyCheckin groupId={groupId} isMember={isMember} canManage={canEditResources} on={!!(groupData as { selfCheckin?: boolean } | null)?.selfCheckin} onChanged={refreshSessions} />}
       {isMember && planTeaser && <GroupSetList planId={planTeaser.p.id} planName={planTeaser.p.name} date={planTeaser.d} />}
       <GroupLessonTakeHome isMember={isMember} plans={groupPlans} />
+    </Plate>
+  );
+
+  // Figma "Messages": the last two, each on its own card. The bar pinned to the bottom of the screen writes a new one.
+  const messagesBlock = isMember && chatEnabled && (
+    <Box component="section" aria-labelledby="group-messages-h" data-testid="group-messages" sx={{ display: "flex", flexDirection: "column", gap: "8px", px: { xs: 0, md: "24px" }, py: { xs: 0, md: "22px" }, borderTop: { xs: 0, md: `1px solid ${tc.border}` }, borderBottom: { xs: 0, md: `1px solid ${tc.border}` } }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minHeight: 22 }}>
+        <Typography component="h2" id="group-messages-h" sx={pageLabelSx}>{Locale.label("mobile.details.tabMessages")}</Typography>
+        <Box sx={onBackgroundVars}><TextLink onClick={openChat} data-testid="group-open-chat">{Locale.label("mobile.group.openChat")}</TextLink></Box>
+      </Box>
+      {chatPreview.length === 0 ? <QuietEmpty sx={onBackgroundVars}>{Locale.label("mobile.components.noMessages")}</QuietEmpty> : chatPreview.map((m, i) => (
+        <Box
+          key={m.id || i}
+          component="button"
+          type="button"
+          onClick={openChat}
+          data-testid="group-message-card"
+          sx={{ display: "flex", flexDirection: "column", gap: "4px", width: "100%", minHeight: 44, p: "12px", textAlign: "left", font: "inherit", cursor: "pointer", bgcolor: tc.surface, border: `1px solid ${tc.border}`, borderRadius: "16px", transition: "opacity 140ms ease", "&:active": { opacity: 0.7 }, "&:focus-visible": { outline: `2px solid ${tc.primary}`, outlineOffset: 2 } }}
+        >
+          <Typography component="span" sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>{[m.name || Locale.label("mobile.components.unknown"), timeAgo(m.timeSent)].filter(Boolean).join(" · ")}</Typography>
+          <Typography component="span" sx={{ fontSize: 15, lineHeight: "22px", color: tc.text, overflowWrap: "anywhere" }}>{truncate(m.content || "", 160)}</Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+
+  const morePlate = (
+    <Plate sx={cardsSx}>
       {showMeetings && (
         <PlateSection title={Locale.label("mobile.group.meetings")} action={meetingsAction}>
           <GroupMeetingsList sessions={sessions} memberCount={memberCount} limit={3} onOpen={canTakeAttendance ? openMeeting : undefined} />
@@ -534,24 +586,6 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
       {hasForms && (
         <PlateSection title={Locale.label("mobile.group.forms")} action={<TextLink onClick={() => { setFormKey(undefined); setView("forms"); }} data-testid="group-all-forms">{Locale.label("mobile.group.allForms")}</TextLink>}>
           <GroupFormsList forms={linkedForms} answers={isLeader ? formAnswers : undefined} onOpen={isLeader ? openForm : undefined} limit={3} />
-        </PlateSection>
-      )}
-      {isMember && chatEnabled && (
-        <PlateSection title={Locale.label("mobile.details.tabMessages")} action={<TextLink onClick={openChat}>{Locale.label("mobile.group.openChat")}</TextLink>}>
-          {chatPreview.length === 0 ? <QuietEmpty>{Locale.label("mobile.components.noMessages")}</QuietEmpty> : (
-            <RowList>
-              {chatPreview.map((m, i) => (
-                <Row
-                  key={m.id || i}
-                  onClick={openChat}
-                  leading={<PersonAvatar name={m.name} size={32} />}
-                  title={m.name || Locale.label("mobile.components.unknown")}
-                  subtitle={truncate(m.content || "")}
-                  trailing={<Typography sx={{ fontSize: 12.5, color: tc.textSecondary, flex: "none" }}>{timeAgo(m.timeSent)}</Typography>}
-                />
-              ))}
-            </RowList>
-          )}
         </PlateSection>
       )}
       <PlateSection title={Locale.label("mobile.details.membersTab")} action={!membersUnavailable && allLink("members", Locale.label("mobile.group.allMembers"))}>
@@ -648,7 +682,24 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
     } : null
   } : {};
   const activeSlice = slice ? slices[slice] : null;
-  const chatOpen = view === "messages" && (chatEnabled || (isLeader && chatInitialTab === "notes"));
+  // The chat is for the people in the group (and the notes for its leaders); a link to it from outside shows the group instead.
+  const wantsChat = view === "messages";
+  const chatOpen = wantsChat && ((isMember && chatEnabled) || (isLeader && chatInitialTab === "notes"));
+  const membersOnlyNote = wantsChat && !chatOpen && !isMember && (
+    <Typography role="status" data-testid="group-members-only" sx={{ ...onBackgroundVars, mx: { xs: "16px", md: 0 }, mb: "16px", px: "14px", py: "10px", borderRadius: "12px", bgcolor: tc.goldBg, color: tc.goldText, fontSize: 14, lineHeight: "20px", fontWeight: 500 }}>
+      {Locale.label("mobile.groups.membersOnly")}
+    </Typography>
+  );
+  const stack = (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: "16px", md: 0 }, px: { xs: "16px", md: 0 }, "& > .kit-plate": { mx: 0 } }}>
+      {plate}
+      {messagesBlock}
+      {morePlate}
+    </Box>
+  );
+  const chatPeople: ChatPerson[] | null = members
+    ? members.map((m) => ({ id: m.id, name: memberName(m), photo: photoOf(m.person), leader: !!m.leader, href: memberHref(m) }))
+    : null;
 
   return (
     <>
@@ -661,40 +712,44 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
         </>
       ) : isOutsider ? (
         <Box data-testid="group-outsider-view">
-          <RecordLayout identity={identity}><Plate>{aboutSection}</Plate></RecordLayout>
+          {membersOnlyNote}
+          <RecordLayout identity={identity}><Box sx={{ px: { xs: "16px", md: 0 }, "& > .kit-plate": { mx: 0 } }}><Plate sx={cardsSx}>{aboutSection}</Plate></Box></RecordLayout>
         </Box>
       ) : (
         <>
-          <RecordLayout identity={identity}>{plate}</RecordLayout>
+          {membersOnlyNote}
+          <RecordLayout identity={identity}>{stack}</RecordLayout>
           {isMember && chatEnabled && (
             <>
               {/* Room for the bar below, so it never covers the last card. */}
-              <Box sx={{ display: { xs: "block", md: "none" }, height: 68 }} />
+              <Box sx={{ display: { xs: "block", md: "none" }, height: 76 }} />
               {/* Messaging the group is the thing people come here to do: always under the thumb, wherever they have scrolled to. */}
               <Box
                 component="button"
                 type="button"
                 onClick={openChat}
                 data-testid="group-message-bar"
+                aria-label={Locale.label("mobile.group.messageGroup").replace("{}", groupName)}
                 sx={{
                   display: { xs: "flex", md: "none" },
                   position: "fixed",
-                  left: 12,
-                  right: 12,
+                  left: 16,
+                  right: 16,
                   zIndex: 5,
                   bottom: `calc(${mobileTheme.tabBarHeight + 10}px + ${mobileTheme.safe.bottom})`,
                   alignItems: "center",
-                  gap: "10px",
-                  height: 52,
-                  pl: "18px",
-                  pr: "6px",
-                  borderRadius: "26px",
+                  minHeight: 50,
+                  px: "18px",
+                  py: "13px",
+                  boxSizing: "border-box",
+                  borderRadius: "999px",
                   bgcolor: tc.surface,
-                  border: `1px solid ${tc.border}`,
+                  border: `1px solid ${tc.control}`,
                   boxShadow: "0 6px 20px rgba(26,25,23,0.12)",
                   color: tc.textSecondary,
                   font: "inherit",
                   fontSize: 15,
+                  lineHeight: "22px",
                   textAlign: "left",
                   cursor: "pointer",
                   transition: "transform 140ms ease",
@@ -703,10 +758,7 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
                 }}
               >
                 <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {Locale.label("mobile.group.messageGroup").replace("{}", groupName)}
-                </Box>
-                <Box component="span" sx={{ width: 40, height: 40, flex: "none", borderRadius: "50%", bgcolor: tc.primary, color: tc.onPrimary, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <SendIcon sx={{ fontSize: 20 }} />
+                  {Locale.label("mobile.groups.writeToGroup")}
                 </Box>
               </Box>
             </>
@@ -720,6 +772,7 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
           groupId={groupId}
           groupName={group.name}
           isLeader={isLeader}
+          people={chatPeople}
           discussionsEnabled={discussionsEnabled}
           announcementsEnabled={announcementsEnabled}
           initialSubTab={chatInitialTab}

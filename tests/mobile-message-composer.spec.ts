@@ -13,7 +13,7 @@ const openGroupChat = async (page: Page) => {
   await page.getByTestId("group-open-chat").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 15000 });
-  const composer = dialog.getByPlaceholder(/Send a message/i);
+  const composer = dialog.getByPlaceholder(/Message the group/i);
   await expect(composer).toBeVisible({ timeout: 15000 });
   return { dialog, composer };
 };
