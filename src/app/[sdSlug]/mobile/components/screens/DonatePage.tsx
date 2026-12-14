@@ -34,6 +34,7 @@ import { CampaignProgress } from "@/components/donate/CampaignProgress";
 import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
+import { GiveForm } from "../GiveForm";
 import { memberGivingYearLimit } from "../../helpers/givingYears";
 import { currentStatementYear, parseStartMonth, statementYearLabel, statementYearOf } from "../../helpers/statementPeriod";
 import { churchCurrency } from "../../helpers/churchCurrency";
@@ -346,6 +347,27 @@ function DonatePageInner({ config }: Props) {
   }
 
   if (view === "give" && canGiveOnline) {
+    // Flock & Fund: Stripe churches (their own key or Connect) get our give form, Figma 5:2. Any other provider keeps the shared form.
+    const giveGateway = paymentGateways.find((g) => g.enabled !== false);
+    if (!isMethodsLoading && giveGateway && (giveGateway.provider || "").toLowerCase() === "stripe") {
+      return (
+        <Box>
+          {backToGiving}
+          <PageHead title={Locale.label("mobile.giving.give")} lede={church?.name} />
+          {noteSection && <Plate sx={{ mb: "20px" }}>{noteSection}</Plate>}
+          <GiveForm
+            church={church!}
+            churchLogo={churchLogo}
+            person={person}
+            customerId={customerId}
+            paymentMethods={paymentMethods || []}
+            gateway={giveGateway}
+            onGiven={() => handleDataUpdate()}
+            onDone={() => setView("")}
+          />
+        </Box>
+      );
+    }
     return (
       <Box>
         {backToGiving}
