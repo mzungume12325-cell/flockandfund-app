@@ -1,5 +1,6 @@
 import React from "react";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
+import { SITE_DOMAIN } from "@/helpers/siteDomain";
 
 interface Props { config: ConfigurationInterface; }
 
@@ -11,7 +12,7 @@ export function ChurchJsonLd({ config }: Props) {
     "@context": "https://schema.org",
     "@type": "Church",
     name: church.name,
-    url: "https://" + (church.subDomain || config.keyName) + ".b1.church"
+    url: "https://" + (church.subDomain || config.keyName) + "." + SITE_DOMAIN
   };
 
   const logo = config.appearance?.logoLight || config.appearance?.logoDark;

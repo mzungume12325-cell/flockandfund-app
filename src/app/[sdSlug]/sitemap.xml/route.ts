@@ -8,6 +8,7 @@ import { collectCuratedCalendarIds } from "@/components/seo/pageElements";
 import { EventHelper } from "@churchapps/helpers";
 import type { EventInterface } from "@churchapps/helpers";
 import type { PageInterface } from "@/helpers/interfaces";
+import { SITE_DOMAIN } from "@/helpers/siteDomain";
 
 interface SitemapPage { url?: string; title?: string; }
 interface SitemapPost { slug?: string; publishDate?: string; }
@@ -21,7 +22,7 @@ const MAX_TREE_PAGES = 50;
 const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 const getBaseUrl = (request: NextRequest, sdSlug: string) => {
-  const host = request.headers.get("x-public-host") || request.headers.get("x-forwarded-host") || request.headers.get("host") || sdSlug + ".b1.church";
+  const host = request.headers.get("x-public-host") || request.headers.get("x-forwarded-host") || request.headers.get("host") || sdSlug + "." + SITE_DOMAIN;
   const proto = request.headers.get("x-forwarded-proto") || "https";
   return proto + "://" + host;
 };

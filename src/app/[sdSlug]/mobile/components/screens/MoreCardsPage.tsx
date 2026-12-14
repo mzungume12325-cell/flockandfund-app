@@ -152,7 +152,7 @@ export const MoreCardsPage = ({ config }: Props) => {
           )}
           <Typography sx={{ mt: "10px", fontSize: 13.5, lineHeight: "19px", color: tc.textSecondary }}>
             {churchName && `${churchName} · `}
-            <TextLink href="https://churchapps.org/privacy" sx={{ fontSize: 13.5 }}>{Locale.label("mobile.components.privacyPolicy")}</TextLink>
+            <TextLink href="https://flockandfund.com/privacy.html" sx={{ fontSize: 13.5 }}>{Locale.label("mobile.components.privacyPolicy")}</TextLink>
           </Typography>
         </PlateSection>
       </Plate>

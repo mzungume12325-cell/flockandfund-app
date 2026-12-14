@@ -1389,7 +1389,7 @@
       "yourAssignment": "Az Ön beosztása"
     },
     "songs": {
-      "empty": "Még nincsenek énekek. A B1 Adminban a Szolgálat › Énekek alatt hozzáadott énekek itt jelennek meg.",
+      "empty": "Még nincsenek énekek. A Flock & Fundban a Szolgálat › Énekek alatt hozzáadott énekek itt jelennek meg.",
       "keyOf": "Hangnem: {}",
       "noMatches": "Nincs a keresésnek megfelelő ének.",
       "search": "Énekek keresése",

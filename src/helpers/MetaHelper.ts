@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export class MetaHelper {
   static getMetaData = (title?: string, description?: string, ogDescription?: string, appearance?: AppearanceInterface): Metadata => {
-    if (!title) title = "B1.church - Free Church Websites and Mobile Apps";
+    if (!title) title = "Flock & Fund";
     // Church pages without their own description describe themselves by title, never with B1.church product copy.
     if (!description) description = title;
     const ogImage = appearance?.ogImage || "https://content.churchapps.org/40/settings/ogImage.png?dt=1717512299395";

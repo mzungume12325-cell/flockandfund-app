@@ -515,7 +515,7 @@ export const MobileLoginScreen = ({ config }: Props) => {
       </Box>
       <Typography sx={{ ...centered, fontSize: 12.5 }}>
         {Locale.label("mobile.login.agreeBefore")}{" "}
-        <TextLink href="https://churchapps.org/privacy" sx={{ fontSize: 12.5 }}>{Locale.label("mobile.components.privacyPolicy")}</TextLink>{Locale.label("mobile.login.agreeAfter")}
+        <TextLink href="https://flockandfund.com/privacy.html" sx={{ fontSize: 12.5 }}>{Locale.label("mobile.components.privacyPolicy")}</TextLink>{Locale.label("mobile.login.agreeAfter")}
       </Typography>
     </Box>
   );

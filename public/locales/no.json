@@ -1389,7 +1389,7 @@
       "yourAssignment": "Ditt oppdrag"
     },
     "songs": {
-      "empty": "Ingen sanger ennå. Sanger lagt til i B1 Admin under Tjeneste › Sanger vises her.",
+      "empty": "Ingen sanger ennå. Sanger lagt til i Flock & Fund under Tjeneste › Sanger vises her.",
       "keyOf": "Toneart {}",
       "noMatches": "Ingen sanger samsvarer med søket ditt.",
       "search": "Søk i sanger",

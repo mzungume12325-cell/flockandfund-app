@@ -1389,7 +1389,7 @@
       "yourAssignment": "Votre affectation"
     },
     "songs": {
-      "empty": "Aucun chant pour le moment. Les chants ajoutés dans B1 Admin sous Service › Chants apparaissent ici.",
+      "empty": "Aucun chant pour le moment. Les chants ajoutés dans Flock & Fund sous Service › Chants apparaissent ici.",
       "keyOf": "Tonalité : {}",
       "noMatches": "Aucun chant ne correspond à votre recherche.",
       "search": "Rechercher des chants",

@@ -1389,7 +1389,7 @@
       "yourAssignment": "Ihr Einsatz"
     },
     "songs": {
-      "empty": "Noch keine Lieder. Lieder, die in B1 Admin unter Dienst › Lieder hinzugefügt werden, erscheinen hier.",
+      "empty": "Noch keine Lieder. Lieder, die in Flock & Fund unter Dienst › Lieder hinzugefügt werden, erscheinen hier.",
       "keyOf": "Tonart {}",
       "noMatches": "Keine Lieder entsprechen Ihrer Suche.",
       "search": "Lieder suchen",

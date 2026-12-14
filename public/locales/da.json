@@ -1389,7 +1389,7 @@
       "yourAssignment": "Din opgave"
     },
     "songs": {
-      "empty": "Ingen sange endnu. Sange tilføjet i B1 Admin under Tjeneste › Sange vises her.",
+      "empty": "Ingen sange endnu. Sange tilføjet i Flock & Fund under Tjeneste › Sange vises her.",
       "keyOf": "Toneart {}",
       "noMatches": "Ingen sange matcher din søgning.",
       "search": "Søg i sange",

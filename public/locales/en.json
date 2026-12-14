@@ -1389,7 +1389,7 @@
       "yourAssignment": "Your assignment"
     },
     "songs": {
-      "empty": "No songs yet. Songs added in B1 Admin under Serving › Songs appear here.",
+      "empty": "No songs yet. Songs added on the staff site under Serving › Songs appear here.",
       "keyOf": "Key of {}",
       "noMatches": "No songs match your search.",
       "search": "Search songs",

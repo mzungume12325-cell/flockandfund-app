@@ -1389,7 +1389,7 @@
       "yourAssignment": "Tehtäväsi"
     },
     "songs": {
-      "empty": "Ei vielä lauluja. B1 Adminissa kohdassa Palvelu › Laulut lisätyt laulut näkyvät täällä.",
+      "empty": "Ei vielä lauluja. Flock & Fundissa kohdassa Palvelu › Laulut lisätyt laulut näkyvät täällä.",
       "keyOf": "Sävellaji {}",
       "noMatches": "Hakuasi vastaavia lauluja ei löytynyt.",
       "search": "Hae lauluja",
