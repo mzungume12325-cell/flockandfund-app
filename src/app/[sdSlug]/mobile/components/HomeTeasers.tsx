@@ -14,6 +14,7 @@ import { EventProcessor } from "../helpers/eventProcessor";
 import { attendanceSubtitle, attendanceTitle, useMyRegistrations, type MyAttendanceRecord, type MyFormSubmission } from "../helpers/myRecords";
 import { MyTaskSheet, TaskRow } from "./screens/CardSheet";
 import type { EventRow } from "./group/GroupCalendarTab";
+import { DateBlock } from "./HomeTop";
 import { BigNumber, PersonAvatar, PlateSection, Row, RowList, StatusBadge, TextLink, type BadgeTone } from "./kit";
 
 interface UpcomingAssignment {
@@ -276,7 +277,7 @@ export const EventsTeaser = ({ events, action, registerLinks = false }: { events
           key={e.key}
           href={registerLinks ? undefined : e.href}
           data-testid="dashboard-event-row"
-          leading={e.photoUrl ? <Box component="img" src={e.photoUrl} alt="" loading="lazy" data-testid="dashboard-event-photo" sx={{ width: 64, height: 36, objectFit: "cover", borderRadius: "6px", flexShrink: 0, display: "block" }} /> : undefined}
+          leading={e.photoUrl ? <Box component="img" src={e.photoUrl} alt="" loading="lazy" data-testid="dashboard-event-photo" sx={{ width: 64, height: 36, objectFit: "cover", borderRadius: "6px", flexShrink: 0, display: "block" }} /> : <DateBlock date={e.date} />}
           title={e.title}
           subtitle={DateHelper.prettyDateTime(e.date)}
           trailing={registerLinks

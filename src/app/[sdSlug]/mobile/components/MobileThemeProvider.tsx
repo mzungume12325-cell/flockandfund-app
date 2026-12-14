@@ -91,12 +91,13 @@ const buildThemeVars = (mode: MobileThemeMode, config?: ConfigurationInterface) 
 
   const primary = pickColor(churchColors?.primary, dark ? mix(brand, W, 0.4) : brand) as string;
   const onPrimary = pickColor(churchColors?.primaryContrast, dark ? undefined : appearance?.primaryContrast) || (lum(primary) > 0.42 ? "#121820" : "#FFFFFF");
-  const background = pickColor(churchColors?.background, dark ? mix(brand, "#0b0f15", 0.9) : mix(brand, W, 0.955)) as string;
+  // Light mode sits on our warm paper unless the church picked its own colours.
+  const background = pickColor(churchColors?.background, dark ? mix(brand, "#0b0f15", 0.9) : "#FBFAF8") as string;
   const surface = pickColor(churchColors?.surface, dark ? mix(brand, "#141a22", 0.88) : W) as string;
-  const text = pickColor(churchColors?.textColor, dark ? "#E6EBF1" : mix(brand, "#141b24", 0.9)) as string;
-  const muted = dark ? "#A7B1BD" : mix(brand, "#566170", 0.88);
-  const border = dark ? mix(brand, "#2a323d", 0.85) : mix(brand, "#dfe4ea", 0.9);
-  const control = dark ? mix(brand, "#6d7785", 0.85) : mix(brand, "#7b8592", 0.88);
+  const text = pickColor(churchColors?.textColor, dark ? "#E6EBF1" : "#1A1917") as string;
+  const muted = dark ? "#A7B1BD" : "#6B675F";
+  const border = dark ? mix(brand, "#2a323d", 0.85) : "#DCD8CF";
+  const control = dark ? mix(brand, "#6d7785", 0.85) : "#857F74";
   const chip = dark ? mix(brand, "#141a22", 0.65) : mix(brand, W, 0.87);
   const deep = mix(brand, K, dark ? 0.45 : 0.4);
   const status = dark
@@ -111,7 +112,11 @@ const buildThemeVars = (mode: MobileThemeMode, config?: ConfigurationInterface) 
     "--mb-accent": primary,
     "--mb-background": background,
     "--mb-surface": surface,
-    "--mb-surface-variant": background,
+    "--mb-surface-variant": dark ? background : "#F6F4F0",
+    // Gold is ours, not the church's: the one warm accent for the next step on a screen.
+    "--mb-gold": dark ? "#E0A93B" : "#C8922A",
+    "--mb-gold-bg": dark ? "#3A2F16" : "#FBF1DC",
+    "--mb-gold-text": dark ? "#E0A93B" : "#8C6417",
     "--mb-text": text,
     "--mb-on-background": readableOn(text, background),
     "--mb-on-background-muted": readableOn(muted, background, "#C9D0DC", "#4B5563"),
@@ -149,8 +154,8 @@ const buildThemeVars = (mode: MobileThemeMode, config?: ConfigurationInterface) 
     "--mb-verse-2": deep,
     "--mb-font-sans": "inherit",
     "--mb-radius-sm": "6px",
-    "--mb-radius-md": "10px",
-    "--mb-radius-lg": "10px",
+    "--mb-radius-md": "12px",
+    "--mb-radius-lg": "16px",
     "--mb-radius-xl": "16px",
     "--mb-shadow-sm": "none",
     "--mb-shadow-md": "none",
@@ -222,20 +227,20 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
       background: { default: vars["--mb-background"], paper: vars["--mb-surface"] },
       text: { primary: vars["--mb-text"], secondary: vars["--mb-text-secondary"] }
     },
-    shape: { borderRadius: 6 },
+    shape: { borderRadius: 12 },
     typography: { fontFamily: "inherit", button: { fontWeight: 600, textTransform: "none" } },
     components: {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: 6, minHeight: 40, paddingLeft: 16, paddingRight: 16, boxShadow: "none" },
+          root: { borderRadius: 999, minHeight: 44, paddingLeft: 20, paddingRight: 20, boxShadow: "none" },
           outlined: { borderColor: vars["--mb-control"], color: vars["--mb-text"], "&:hover": { borderColor: vars["--mb-control"], backgroundColor: vars["--mb-background"] } },
-          sizeLarge: { minHeight: 48, fontSize: 15 }
+          sizeLarge: { minHeight: 52, fontSize: 15 }
         }
       },
       MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
-      MuiDialog: { styleOverrides: { paper: { borderRadius: 10 } } },
-      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: `1px solid ${vars["--mb-border"]}`, borderRadius: 10 } } }
+      MuiDialog: { styleOverrides: { paper: { borderRadius: 16 } } },
+      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: `1px solid ${vars["--mb-border"]}`, borderRadius: 16 } } }
     }
   }), [mode, vars]);
 

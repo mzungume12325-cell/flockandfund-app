@@ -44,7 +44,10 @@ export const mobileTheme = {
     wash2: "var(--mb-wash-2)",
     wash3: "var(--mb-wash-3)",
     verse1: "var(--mb-verse-1)",
-    verse2: "var(--mb-verse-2)"
+    verse2: "var(--mb-verse-2)",
+    gold: "var(--mb-gold)",
+    goldBg: "var(--mb-gold-bg)",
+    goldText: "var(--mb-gold-text)"
   },
   // serif resolves --font-mobile-serif (set by next/font on the mobile layout wrapper) at the consuming
   // element — routing it through a :root token breaks because :root sits outside that wrapper.
@@ -55,7 +58,7 @@ export const mobileTheme = {
   colorWash: "linear-gradient(115deg, var(--mb-wash-1) 0%, var(--mb-wash-2) 55%, var(--mb-wash-3) 100%)",
   verseGradient: "linear-gradient(150deg, var(--mb-verse-1) 0%, var(--mb-verse-2) 100%)",
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
-  radius: { sm: 6, md: 10, lg: 10, xl: 16 },
+  radius: { sm: 6, md: 12, lg: 16, xl: 16 },
   radiusVar: { sm: "var(--mb-radius-sm)", md: "var(--mb-radius-md)", lg: "var(--mb-radius-lg)", xl: "var(--mb-radius-xl)" },
   typography: {
     h1: { fontSize: 28, fontWeight: 650 },

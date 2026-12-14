@@ -28,6 +28,9 @@ import { LINK_VIEW_COUNTS_KEY, linkId, linkTarget, openExternal } from "../helpe
 import { useMyAttendance, useMyCards, useMyFormSubmissions, useMyTasks } from "../helpers/myRecords";
 import { AttendanceTeaser, EventsTeaser, FormsTeaser, GivingTeaser, GroupsTeaser, ServingTeaser, TasksTeaser, useGivingSummary, useLatestPosts, useMyGroups, usePublicRegisterableEvents, useUpcomingEvents, useUpcomingServing } from "./HomeTeasers";
 import { NewsCard, PostSheet } from "./NewsCard";
+import { GivingStrip, NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
+import { Icon } from "@mui/material";
+import { linkTypeToIcon } from "./mobileTheme";
 import { useChurchPlaylists } from "./SermonCard";
 import { newestSermonsFirst, sermonThumbnail } from "@/helpers/sermonList";
 import type { PostInterface } from "@/helpers/interfaces";
@@ -172,13 +175,18 @@ export const DashboardPage = ({ config }: Props) => {
   // Routes in the menu on screen: the phone tab bar, or the desktop header on md+.
   const menuRoutes = useMemo(() => new Set(navLinks(links, desktop ? MAX_HEADER_LINKS : MAX_LINK_TABS).map((t) => t.route)), [links, desktop]);
 
-  // Links already in the menu, shown as tiles, or shown as their own section don't repeat as pills.
+  // Phones lead with up to four shortcuts to the church's own tabs (Figma: Home); wide screens have the header menu for that.
+  const shortcuts = useMemo(() => (desktop ? [] : pickShortcuts(allLinks)), [desktop, allLinks]);
+  const shortcutIds = useMemo(() => new Set(shortcuts.length >= 2 ? shortcuts.map(linkId) : []), [shortcuts]);
+
+  // Links already in the menu, shown as tiles, shortcuts, or shown as their own section don't repeat below.
   const pillLinks = useMemo(() => links.filter((l) => {
+    if (shortcutIds.has(linkId(l))) return false;
     if (l.linkType === "votd" || l.linkType === "folder" || linkPhoto(l) || (latest && l.linkType === "sermons")) return false;
     if ((showServing && l.linkType === "plans") || (showGroups && l.linkType === "groups") || (showGiving && l.linkType === "donation")) return false;
     const target = linkTarget(l);
     return !!target && !menuRoutes.has(target.href);
-  }), [links, latest, showServing, showGroups, showGiving, menuRoutes]);
+  }), [links, latest, showServing, showGroups, showGiving, menuRoutes, shortcutIds]);
   const { sorted: sortedPills, increment: incrementViewCount } = useEngagementSort(pillLinks, LINK_VIEW_COUNTS_KEY, linkId);
   // A folder below the menu lists its tabs as pills under its name (in admin order); one in the menu keeps them on its own screen.
   const footerFolders = useMemo(() => links
@@ -307,6 +315,19 @@ export const DashboardPage = ({ config }: Props) => {
     </PlateSection>
   );
 
+  // On a phone the church's other links read as a list, one clear line each, instead of a cloud of pills.
+  const renderLinkRow = (l: LinkInterface) => {
+    const target = linkTarget(l)!;
+    const count = () => incrementViewCount(linkId(l));
+    const nav = target.external ? { onClick: () => { count(); openExternal(target.href); } } : { href: target.href, onClick: count };
+    const leading = (
+      <Box sx={{ width: 36, height: 36, borderRadius: "10px", bgcolor: tc.chip, color: tc.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Icon sx={{ fontSize: 20 }} aria-hidden>{linkTypeToIcon(l.linkType, l.icon)}</Icon>
+      </Box>
+    );
+    return <Row key={linkId(l)} {...nav} data-testid="home-link-row" title={l.text} leading={leading} chevron />;
+  };
+
   const renderPill = (l: LinkInterface) => {
     const target = linkTarget(l)!;
     const count = () => incrementViewCount(linkId(l));
@@ -316,8 +337,8 @@ export const DashboardPage = ({ config }: Props) => {
   };
 
   const moreSection = sortedPills.length + footerFolders.length > 0 && (
-    <PlateSection title={churchName ? Locale.label("mobile.dashboard.moreFrom").replace("{}", churchName) : Locale.label("mobile.components.more")}>
-      {sortedPills.length > 0 && <PillRow>{sortedPills.map(renderPill)}</PillRow>}
+    <PlateSection title={churchName ? Locale.label(desktop ? "mobile.dashboard.moreFrom" : "mobile.dashboard.fromChurch").replace("{}", churchName) : Locale.label("mobile.components.more")}>
+      {sortedPills.length > 0 && (desktop ? <PillRow>{sortedPills.map(renderPill)}</PillRow> : <RowList>{sortedPills.map(renderLinkRow)}</RowList>)}
       {footerFolders.map((g, i) => (
         <Box key={linkId(g.folder)} data-testid="home-folder-pills">
           <Typography sx={{ mt: i === 0 && sortedPills.length === 0 ? 0 : "14px", mb: "8px", fontSize: 13, fontWeight: 600, color: tc.textSecondary }}>{g.folder.text}</Typography>
@@ -335,7 +356,12 @@ export const DashboardPage = ({ config }: Props) => {
     : <EventsTeaser events={events} registerLinks action={events.length > 3 ? <TextLink href="/mobile/groups">{Locale.label("mobile.dashboard.allUpcomingEvents")}</TextLink> : undefined} />);
   const attendanceSection = homeAttendance && attendance.length > 0 && <AttendanceTeaser attendance={attendance} groups={groups} />;
   const formsSection = homeForms && formSubmissions.length > 0 && <FormsTeaser submissions={formSubmissions} />;
-  const givingSection = showGiving && <GivingTeaser summary={givingSummary} canGive={config?.allowDonations !== false} />;
+  const givingSection = showGiving && desktop && <GivingTeaser summary={givingSummary} canGive={config?.allowDonations !== false} />;
+  const checkinLink = allLinks.find((l) => l.linkType === "checkin");
+  const nextUp = signedIn && !desktop && <NextUpHero event={events[0]} checkinHref={checkinLink ? "/mobile/checkin" : undefined} />;
+  const cards = [
+    banner, newsSection, tileSection, moreSection, sermonSection, verseSection, servingSection, tasksSection, groupsSection, eventsSection, attendanceSection, formsSection
+  ];
   const wide = [
     newsSection, tileSection, sermonSection, servingSection, tasksSection, groupsSection, eventsSection, attendanceSection, formsSection
   ].some(Boolean);
@@ -351,8 +377,14 @@ export const DashboardPage = ({ config }: Props) => {
           <Plate>{verseSection}{givingSection}{moreSection}</Plate>
         </Box>
       ) : (
-        // :empty hides the sheet when the only candidate (the push banner) renders nothing.
-        <Plate sx={{ "&:empty": { display: "none" } }}>{banner}{newsSection}{tileSection}{sermonSection}{verseSection}{servingSection}{tasksSection}{groupsSection}{eventsSection}{attendanceSection}{formsSection}{givingSection}{moreSection}</Plate>
+        // One card per section on a phone, with what is next and the shortcuts leading (Figma: Home).
+        <Box data-testid="home-cards" sx={{ display: "grid", gap: "16px", pb: "8px" }}>
+          {nextUp}
+          <Shortcuts links={shortcuts} />
+          {showGiving && <GivingStrip summary={givingSummary} canGive={config?.allowDonations !== false} />}
+          {/* :empty hides a card whose only candidate (the push banner) renders nothing. */}
+          {cards.map((c, i) => c && <Plate key={i} sx={{ "&:empty": { display: "none" } }}>{c}</Plate>)}
+        </Box>
       )}
     </Box>
   );

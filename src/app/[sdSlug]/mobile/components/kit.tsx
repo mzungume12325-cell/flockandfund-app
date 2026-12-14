@@ -18,7 +18,7 @@ const tc = mobileTheme.colors;
 
 export const PageHead = ({ title, lede, children, sx }: { title: React.ReactNode; lede?: React.ReactNode; children?: React.ReactNode; sx?: SxProps<Theme> }) => (
   <Box sx={[{ ...onBackgroundVars, px: { xs: "16px", md: 0 }, pt: { xs: "4px", md: 0 }, pb: { xs: "18px", md: "24px" } }, ...(Array.isArray(sx) ? sx : [sx])]}>
-    <Typography component="h1" sx={{ fontSize: { xs: 28, md: 30 }, lineHeight: { xs: "34px", md: "36px" }, fontWeight: 650, letterSpacing: "-0.02em", color: tc.text, overflowWrap: "anywhere" }}>
+    <Typography component="h1" sx={{ fontSize: { xs: 28, md: 30 }, lineHeight: { xs: "34px", md: "36px" }, fontFamily: mobileTheme.fonts.serif, fontWeight: 600, letterSpacing: "-0.01em", color: tc.text, overflowWrap: "anywhere" }}>
       {title}
     </Typography>
     {lede && <Typography component="div" sx={{ mt: "4px", color: tc.textSecondary, fontSize: 15, lineHeight: "22px" }}>{lede}</Typography>}
@@ -46,8 +46,8 @@ export const Plate = ({ children, sx, className, ...rest }: { children: React.Re
       {
         bgcolor: tc.surface,
         border: `1px solid ${tc.border}`,
-        borderRadius: "10px",
-        mx: { xs: "12px", md: 0 },
+        borderRadius: "16px",
+        mx: { xs: "16px", md: 0 },
         "& > section + section, & > .plate-sec + .plate-sec": { borderTop: `1px solid ${tc.border}` }
       }, ...(Array.isArray(sx) ? sx : [sx])
     ]}

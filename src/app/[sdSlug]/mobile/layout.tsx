@@ -1,6 +1,6 @@
 import "material-icons/iconfont/filled.css";
 import type { Metadata, Viewport } from "next";
-import { Newsreader } from "next/font/google";
+import { Source_Serif_4 } from "next/font/google";
 import { ConfigHelper, EnvironmentHelper } from "@/helpers";
 import { isValidHex, mix } from "@/helpers/colorTints";
 import Script from "next/script";
@@ -13,7 +13,7 @@ import { DateHelper } from "@churchapps/helpers";
 
 type LayoutParams = Promise<{ sdSlug: string }>;
 
-const serifFont = Newsreader({
+const serifFont = Source_Serif_4({
   subsets: ["latin"],
   style: ["normal", "italic"],
   weight: ["400", "500", "600", "700"],
