@@ -443,6 +443,18 @@ export function useEventRegistration({ churchId, eventId, event, isLoggedIn, per
     else afterQuestions();
   };
 
+  // The member app asks who is coming and for the extras on one screen, so it checks both at once and goes straight on.
+  const continueFromOneScreen = async () => {
+    if (!validateInfo()) return;
+    if (!validateMembers()) return;
+    setIsSubmitting(true);
+    const next = await resolveFormStep();
+    setIsSubmitting(false);
+    if (next === "questions") setStep("questions");
+    else if (needsPayment && !skipPaymentForWaitlist()) setStep("payment");
+    else await submit();
+  };
+
   const handleFormSaved = (fs?: { id?: string }) => {
     setFormSubmissionId(fs?.id);
     if (needsPayment && !skipPaymentForWaitlist()) setStep("payment");
@@ -563,6 +575,7 @@ export function useEventRegistration({ churchId, eventId, event, isLoggedIn, per
     continueFromInfo,
     continueFromMembers,
     continueFromSelections,
+    continueFromOneScreen,
     handleFormSaved,
     submit,
     finishConfirm,

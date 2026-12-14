@@ -26,7 +26,7 @@ interface UpcomingAssignment {
   serviceDate: string | Date;
 }
 
-export interface UpcomingEvent { key: string; eventId?: string; date: Date; end?: Date; title: string; href: string; photoUrl?: string }
+export interface UpcomingEvent { key: string; eventId?: string; date: Date; end?: Date; title: string; href: string; photoUrl?: string; allDay?: boolean; groupId?: string; location?: string; tags?: string; registrationEnabled?: boolean }
 
 export type UpcomingKind = "serving" | "event" | "registration";
 export type HomeUpcomingEvent = UpcomingEvent & { kind: "event" | "registration" };
@@ -87,7 +87,7 @@ const expandMonth = (normalized: ReturnType<typeof EventProcessor.updateTime>, m
     if (seen.has(key)) return;
     seen.add(key);
     const end = e.end ? new Date(e.end as Date | string) : undefined;
-    items.push({ key, eventId: e.id, date, end: end && !isNaN(end.getTime()) ? end : undefined, title: e.title || Locale.label("mobile.me.event"), href: e.groupId ? `/mobile/groups/${e.groupId}?activeTab=events` : "/mobile/groups", photoUrl: e.photoUrl || undefined });
+    items.push({ key, eventId: e.id, date, end: end && !isNaN(end.getTime()) ? end : undefined, title: e.title || Locale.label("mobile.me.event"), href: e.groupId ? `/mobile/groups/${e.groupId}?activeTab=events` : "/mobile/groups", photoUrl: e.photoUrl || undefined, allDay: !!e.allDay, groupId: e.groupId, location: (e as { location?: string }).location || undefined, tags: e.tags || undefined, registrationEnabled: !!e.registrationEnabled });
   });
   return items;
 };

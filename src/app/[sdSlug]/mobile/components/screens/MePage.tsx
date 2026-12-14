@@ -23,6 +23,8 @@ import { attendanceSubtitle, attendanceTitle, useMyAttendance, useMyCards, useMy
 import { formatRelative, deriveNotificationUrl, getInitials } from "../util";
 import type { EventRow } from "../group/GroupCalendarTab";
 import { MyTaskSheet, TaskRow } from "./CardSheet";
+import { EventFilterChips, EventRowCard, EventRowSkeleton, EventsEmpty, EventsSections, type EventListItem } from "../EventsList";
+import { ALL_FILTER, MY_GROUPS_FILTER, eventTags, filterEvents, signedUpNames, tagChoices } from "../../helpers/memberEvents";
 import { BigNumber, Eyebrow, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, StatusBadge, TextLink, useSliceView, ViewToggle } from "../kit";
 
 interface Props {
@@ -39,6 +41,13 @@ interface UpcomingItem {
   key: string;
   photoUrl?: string;
   allDay?: boolean;
+  eventId?: string;
+  groupId?: string;
+  location?: string;
+  tags?: string;
+  registrationEnabled?: boolean;
+  /** Who is on the member's sign-up: "you and Luis". */
+  people?: string;
 }
 
 interface PlanTime {
@@ -60,7 +69,12 @@ interface HouseholdMember extends PersonInterface {
   householdRole?: string;
 }
 
+// Read out but not shown: the List and Calendar buttons on Events are icons.
+const hiddenSx = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
+
 const TEASER_COUNT = 3;
+// Three months of weekly events is a long list; the Events screen brings it a page at a time.
+const UPCOMING_LIMIT = 400;
 
 type UpcomingMode = "list" | "month";
 const UPCOMING_MODE_KEY = "b1-me-upcoming-view";
@@ -75,6 +89,7 @@ export const MePage = ({ config }: Props) => {
   const [upcomingMode, setUpcomingMode] = useState<UpcomingMode>("list");
   const [currentMonth, setCurrentMonth] = useState<Date>(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState<string>(() => isoDate(new Date()));
+  const [eventFilter, setEventFilter] = useState<string>(ALL_FILTER);
 
   useEffect(() => {
     try {
@@ -229,10 +244,24 @@ export const MePage = ({ config }: Props) => {
       if (!start) return;
       const date = new Date(start);
       if (isNaN(date.getTime()) || r.status === "cancelled") return;
-      items.push({ kind: "registration", date, title: r.event?.title || Locale.label("mobile.me.registration"), href: "/mobile/registrations", key: `reg-${r.id}`, photoUrl: r.event?.photoUrl || undefined });
+      const ev = r.event as (typeof r.event & { location?: string }) | undefined;
+      items.push({
+        kind: "registration",
+        date,
+        title: ev?.title || Locale.label("mobile.me.registration"),
+        href: r.eventId ? `/mobile/register/${r.eventId}` : "/mobile/registrations",
+        key: `reg-${r.id}`,
+        photoUrl: ev?.photoUrl || undefined,
+        allDay: !!ev?.allDay,
+        eventId: r.eventId,
+        groupId: ev?.groupId,
+        location: ev?.location || undefined,
+        tags: ev?.tags || undefined,
+        people: signedUpNames(r.members || [], personId, Locale.label("mobile.events.you"), Locale.label("mobile.events.and"))
+      });
     });
     return items;
-  }, [assignments, positions, plans, planTimes, registrations]);
+  }, [assignments, positions, plans, planTimes, registrations, personId]);
 
   const upcoming = useMemo<UpcomingItem[]>(() => {
     const now = new Date();
@@ -240,10 +269,15 @@ export const MePage = ({ config }: Props) => {
     const items = fixedItems.filter((i) => i.date >= (i.kind === "serving" ? startOfToday : now));
 
     // Expand recurring group events across the next few months, keep future occurrences.
-    expandUpcomingEvents(timeline, now).forEach((e) => items.push({ kind: "event", ...e }));
+    // An event the member signed up for shows once, as the sign-up; one that takes sign-ups opens its sign-up screen.
+    const signedUp = new Set(items.filter((i) => i.kind === "registration").map((i) => `${i.eventId}-${i.date.getTime()}`));
+    expandUpcomingEvents(timeline, now).forEach((e) => {
+      if (signedUp.has(`${e.eventId}-${e.date.getTime()}`)) return;
+      items.push({ kind: "event", ...e, href: e.registrationEnabled && e.eventId ? `/mobile/register/${e.eventId}` : e.href });
+    });
 
     items.sort((a, b) => a.date.getTime() - b.date.getTime());
-    return items.slice(0, 12);
+    return items.slice(0, UPCOMING_LIMIT);
   }, [fixedItems, timeline]);
 
   // Month grid: everything in the viewed month, past days included and without the list's 12-item cap.
@@ -312,6 +346,23 @@ export const MePage = ({ config }: Props) => {
     return <RowList>{items.map(renderItem)}</RowList>;
   };
 
+  const myGroupIds = new Set(groups.map((g) => g.id));
+  const toListItem = (item: UpcomingItem): EventListItem => ({
+    key: item.key,
+    kind: item.kind,
+    date: item.date,
+    allDay: item.allDay,
+    title: item.title,
+    href: item.href,
+    extras: [
+      item.location,
+      item.kind === "serving" && item.subtitle ? Locale.label("mobile.events.servingAs").replace("{}", item.subtitle) : item.subtitle,
+      item.kind === "registration" ? Locale.label("mobile.events.signedUp").replace("{}", item.people || Locale.label("mobile.events.you")) : undefined
+    ],
+    tags: eventTags(item.tags),
+    mine: item.kind === "serving" || (!!item.groupId && myGroupIds.has(item.groupId))
+  });
+
   const handleSubscribe = async () => {
     const contentApi = EnvironmentHelper.Common?.ContentApi || "";
     if (!contentApi) return;
@@ -328,56 +379,67 @@ export const MePage = ({ config }: Props) => {
 
   if (view === "upcoming") {
     const shiftMonth = (delta: number) => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
-    const selectedItems = monthItemsByDate[selected] || [];
+    const selectedItems = (monthItemsByDate[selected] || []).map(toListItem);
+    const listItems = upcoming.map(toListItem);
+    const someMine = listItems.some((i) => i.mine) && listItems.some((i) => !i.mine);
+    const filters = [
+      { value: ALL_FILTER, label: Locale.label("mobile.events.filterAll") },
+      ...(someMine ? [{ value: MY_GROUPS_FILTER, label: Locale.label("mobile.events.filterMyGroups") }] : []),
+      ...tagChoices(listItems).map((t) => ({ value: `tag:${t}`, label: t }))
+    ];
+    const filter = filters.some((f) => f.value === eventFilter) ? eventFilter : ALL_FILTER;
     return (
-      <Box sx={{ pb: "24px" }}>
+      <Box data-testid="events-screen" sx={{ px: { xs: "16px", md: 0 }, pt: { xs: "4px", md: 0 }, pb: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
         {/* A main tab of its own (Calendar), so it carries its own heading instead of a way back to Me. */}
-        <PageHead title={Locale.label("mobile.components.calendar")} />
-        <Plate>
-          <PlateSection
-            title={Locale.label("mobile.me.upcoming")}
-            action={(
-              <Box data-testid="me-upcoming-toggle">
-                <ViewToggle
-                  label={Locale.label("mobile.me.upcoming")}
-                  value={upcomingMode}
-                  onChange={changeUpcomingMode}
-                  options={[
-                    { value: "list", label: Locale.label("mobile.group.list"), icon: <ViewListIcon /> },
-                    { value: "month", label: Locale.label("mobile.group.calendar"), icon: <CalendarMonthIcon /> }
-                  ]}
-                />
+        <Box sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <Typography component="h1" sx={{ flex: 1, minWidth: 0, fontFamily: mobileTheme.fonts.serif, fontSize: 28, lineHeight: "36px", fontWeight: 600, letterSpacing: "-0.25px", color: tc.text }}>
+            {Locale.label("mobile.events.title")}
+          </Typography>
+          <Box data-testid="me-upcoming-toggle" sx={{ flex: "none", "& button": { minHeight: 44, minWidth: 44, justifyContent: "center", px: "10px" }, "& button > span": hiddenSx }}>
+            <ViewToggle
+              label={Locale.label("mobile.events.viewAs")}
+              value={upcomingMode}
+              onChange={changeUpcomingMode}
+              options={[
+                { value: "list", label: <span>{Locale.label("mobile.group.list")}</span>, icon: <ViewListIcon /> },
+                { value: "month", label: <span>{Locale.label("mobile.group.calendar")}</span>, icon: <CalendarMonthIcon /> }
+              ]}
+            />
+          </Box>
+        </Box>
+        {upcomingMode === "list" ? (
+          <>
+            {!stillLoading && filters.length > 1 && <EventFilterChips options={filters} value={filter} onChange={setEventFilter} />}
+            <EventsSections items={filterEvents(listItems, filter)} loading={stillLoading} firstDayOfWeek={getFirstDayOfWeek(config?.church)} filtered={filter !== ALL_FILTER} />
+          </>
+        ) : (
+          <>
+            <Box sx={{ bgcolor: tc.surface, border: `1px solid ${tc.border}`, borderRadius: "16px", p: "12px 16px 16px" }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <Typography component="h2" data-testid="me-month-title" sx={{ fontSize: 16, lineHeight: "24px", fontWeight: 600, color: tc.text }}>
+                  {currentMonth.toLocaleDateString(DateHelper.locale, { month: "long", year: "numeric" })}
+                </Typography>
+                <Box sx={{ display: "flex", mr: "-10px" }}>
+                  <IconButton onClick={() => shiftMonth(-1)} aria-label={Locale.label("mobile.group.previousMonth")} sx={{ color: tc.text, width: 44, height: 44 }}><ChevronLeftIcon /></IconButton>
+                  <IconButton onClick={() => shiftMonth(1)} aria-label={Locale.label("mobile.group.nextMonth")} sx={{ color: tc.text, width: 44, height: 44 }}><ChevronRightIcon /></IconButton>
+                </Box>
               </Box>
-            )}
-          >
-            {upcomingMode === "list" ? upcomingList(upcoming) : (
-              <>
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <Typography component="h2" data-testid="me-month-title" sx={{ fontSize: 17, lineHeight: "24px", fontWeight: 600, color: tc.text }}>
-                    {currentMonth.toLocaleDateString(DateHelper.locale, { month: "long", year: "numeric" })}
-                  </Typography>
-                  <Box sx={{ display: "flex", mr: "-8px" }}>
-                    <IconButton onClick={() => shiftMonth(-1)} aria-label={Locale.label("mobile.group.previousMonth")} sx={{ color: tc.text }}><ChevronLeftIcon /></IconButton>
-                    <IconButton onClick={() => shiftMonth(1)} aria-label={Locale.label("mobile.group.nextMonth")} sx={{ color: tc.text }}><ChevronRightIcon /></IconButton>
-                  </Box>
-                </Box>
-                <MonthGrid month={currentMonth} eventDays={monthItemsByDate} selected={selected} onSelect={setSelected} firstDayOfWeek={getFirstDayOfWeek(config?.church)} />
-                <Box data-testid="me-selected-day" sx={{ mt: "16px" }}>
-                  <Eyebrow component="h3">{new Date(selected + "T00:00:00").toLocaleDateString(DateHelper.locale, { weekday: "short", month: "short", day: "numeric" })}</Eyebrow>
-                  {stillLoading
-                    ? [0, 1].map((i) => <Skeleton key={i} variant="text" height={44} />)
-                    : selectedItems.length === 0
-                      ? <QuietEmpty sx={{ mt: "8px" }}>{Locale.label("mobile.group.noEventsToday")}</QuietEmpty>
-                      : <RowList>{selectedItems.map(renderItem)}</RowList>}
-                </Box>
-              </>
-            )}
-          </PlateSection>
-          <PlateSection>
-            <TextLink data-testid="me-subscribe" onClick={handleSubscribe}>{Locale.label("mobile.group.subscribe")}</TextLink>
-            <Typography sx={{ fontSize: 13.5, lineHeight: "19px", color: tc.textSecondary, mt: "4px" }}>{Locale.label("mobile.me.subscribeHint")}</Typography>
-          </PlateSection>
-        </Plate>
+              <MonthGrid month={currentMonth} eventDays={monthItemsByDate} selected={selected} onSelect={setSelected} firstDayOfWeek={getFirstDayOfWeek(config?.church)} />
+            </Box>
+            <Box data-testid="me-selected-day" sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              <Eyebrow component="h2">{new Date(selected + "T00:00:00").toLocaleDateString(DateHelper.locale, { weekday: "long", month: "long", day: "numeric" })}</Eyebrow>
+              {stillLoading
+                ? [0, 1].map((i) => <EventRowSkeleton key={i} />)
+                : selectedItems.length === 0
+                  ? <EventsEmpty testId="events-empty-day" title={Locale.label("mobile.group.noEventsToday")} />
+                  : selectedItems.map((item) => <EventRowCard key={item.key} item={item} testId={`me-item-${item.kind}`} />)}
+            </Box>
+          </>
+        )}
+        <Box sx={{ pt: "4px" }}>
+          <TextLink data-testid="me-subscribe" onClick={handleSubscribe}>{Locale.label("mobile.events.subscribe")}</TextLink>
+          <Typography sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary, mt: "4px" }}>{Locale.label("mobile.me.subscribeHint")}</Typography>
+        </Box>
       </Box>
     );
   }
