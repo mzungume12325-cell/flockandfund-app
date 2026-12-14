@@ -8,7 +8,6 @@ import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
 import { LoadErrorAlert } from "../LoadErrorAlert";
-import { SongDialog } from "../plans/SongDialog";
 import { Highlight, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, SearchField, SignInPrompt } from "../kit";
 
 interface Props {
@@ -42,7 +41,6 @@ export const SongsPage = ({ config: _config }: Props) => {
   const loggedIn = !!context?.user?.firstName;
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
-  const [dialogKeyId, setDialogKeyId] = useState<string>();
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(searchText.trim()), 300);
@@ -91,7 +89,7 @@ export const SongsPage = ({ config: _config }: Props) => {
             // Name the arrangement only when the song has several and the key's description doesn't already say it.
             const showArrangement = multipleArrangements && !!k.arrangementName && !(k.shortDescription || "").toLowerCase().includes(k.arrangementName.toLowerCase());
             const qualifier = [showArrangement ? k.arrangementName : "", k.shortDescription].filter(Boolean).join(" · ");
-            return <Pill key={k.arrangementKeyId} onClick={() => setDialogKeyId(k.arrangementKeyId)} qualifier={qualifier ? ` · ${qualifier}` : undefined}>{keyLabel(k)}</Pill>;
+            return <Pill key={k.arrangementKeyId} href={`/mobile/songs/${k.arrangementKeyId}`} qualifier={qualifier ? ` · ${qualifier}` : undefined}>{keyLabel(k)}</Pill>;
           })}
         </PillRow>
       </Box>
@@ -125,7 +123,6 @@ export const SongsPage = ({ config: _config }: Props) => {
           {renderList()}
         </PlateSection>
       </Plate>
-      {dialogKeyId && <SongDialog arrangementKeyId={dialogKeyId} onClose={() => setDialogKeyId(undefined)} />}
     </Box>
   );
 };

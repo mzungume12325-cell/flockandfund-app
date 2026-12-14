@@ -468,6 +468,9 @@ export const PlanDetail = ({ id, config: _config }: Props) => {
             action={orderTeaser ? <TextLink onClick={() => setView("order")}>{Locale.label("mobile.serving.fullServiceOrder")}</TextLink> : undefined}
           >
             {orderTeaser || <QuietEmpty>{Locale.label("mobile.details.noOrderItems")}</QuietEmpty>}
+            {leafItems.some((pi) => (pi.itemType === "song" || pi.itemType === "arrangementKey") && !!pi.relatedId) && (
+              <Box sx={{ mt: "8px" }}><TextLink href={`/mobile/setlist/${id}`} data-testid="plan-setlist-link">{Locale.label("mobile.songSheet.openSetList")}</TextLink></Box>
+            )}
             {orderTeaser && orderCount > 0 && (
               <Typography sx={{ mt: "6px", fontSize: 13.5, color: tc.textSecondary }}>
                 {Locale.label("mobile.serving.itemsCount").replace("{}", String(orderCount))}

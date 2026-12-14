@@ -17,6 +17,8 @@ const VolunteerDetail = dynamic(() => import("./details/VolunteerDetail").then(m
 const PlaylistDetail = dynamic(() => import("./details/PlaylistDetail").then(m => ({ default: m.PlaylistDetail })), { loading });
 const MessageComposePage = dynamic(() => import("./screens/MessageComposePage").then(m => ({ default: m.MessageComposePage })), { loading });
 const EventRegisterPage = dynamic(() => import("./screens/EventRegisterPage").then(m => ({ default: m.EventRegisterPage })), { loading });
+const SongDetail = dynamic(() => import("./details/SongDetail").then(m => ({ default: m.SongDetail })), { loading });
+const SetListDetail = dynamic(() => import("./details/SetListDetail").then(m => ({ default: m.SetListDetail })), { loading });
 const PostDetail = dynamic(() => import("./details/PostDetail").then(m => ({ default: m.PostDetail })), { loading });
 
 interface Props {
@@ -48,6 +50,8 @@ export function DetailRouter({ pageSlug, id, config }: Props) {
     case "volunteer":
     case "volunteerBrowse":
     case "volunteerSignup": return <VolunteerDetail id={id} config={config} />;
+    case "songs": return <SongDetail id={id} config={config} />;
+    case "setlist": return <SetListDetail id={id} config={config} />;
     case "playlist":
     case "playlistDetails": return <PlaylistDetail id={id} config={config} />;
     default: return <PlaceholderPage title={Locale.label("mobile.components.detailViewTitle").replace("{}", pageSlug)} description={Locale.label("mobile.components.detailViewDescription").replace("{}", pageSlug)} />;

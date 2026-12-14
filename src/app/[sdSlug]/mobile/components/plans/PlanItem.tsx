@@ -3,7 +3,7 @@ import React from "react";
 import { Box, Typography } from "@mui/material";
 import MusicNoteIcon from "@mui/icons-material/MusicNote";
 import { PlanItemInterface, PlanHelper } from "@/helpers";
-import { SongDialog } from "./SongDialog";
+import { useRouter } from "next/navigation";
 import { LessonDialog } from "./LessonDialog";
 import { ActionDialog } from "./ActionDialog";
 import { isAudioUrl } from "./ContentRenderer";
@@ -24,7 +24,7 @@ interface Props {
 const muted = { fontSize: 13.5, lineHeight: "19px", color: tc.textSecondary, fontVariantNumeric: "tabular-nums", flex: "none" } as const;
 
 export const PlanItem = (props: Props) => {
-  const [dialogKeyId, setDialogKeyId] = React.useState<string | null>(null);
+  const router = useRouter();
   const [lessonSectionId, setLessonSectionId] = React.useState<string | null>(null);
   const [actionId, setActionId] = React.useState<string | null>(null);
 
@@ -96,7 +96,7 @@ export const PlanItem = (props: Props) => {
         return getHeaderRow();
       case "song":
       case "arrangementKey":
-        return getItemRow(pi.relatedId ? () => setDialogKeyId(pi.relatedId || null) : undefined);
+        return getItemRow(pi.relatedId ? () => router.push(`/mobile/songs/${pi.relatedId}${pi.planId ? "?plan=" + pi.planId : ""}`) : undefined);
       // Action types (new provider + legacy)
       case "providerPresentation":
       case "lessonAction":
@@ -129,7 +129,6 @@ export const PlanItem = (props: Props) => {
 
   return (<>
     {getPlanItem()}
-    {dialogKeyId && <SongDialog arrangementKeyId={dialogKeyId} onClose={() => { setDialogKeyId(null); }} />}
     {lessonSectionId && (
       <LessonDialog
         sectionId={lessonSectionId}
