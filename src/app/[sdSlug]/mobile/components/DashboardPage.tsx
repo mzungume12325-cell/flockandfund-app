@@ -14,8 +14,7 @@ import { mobileTheme } from "./mobileTheme";
 import { cssUrl, formatDate, formatDuration } from "./util";
 import { NotificationPermissionBanner } from "./NotificationPermissionBanner";
 import { MobileAnnouncementBar } from "./MobileAnnouncementBar";
-import { MAX_HEADER_LINKS, navLinks } from "./MobileAppBar";
-import { MAX_LINK_TABS } from "./MobileTabBar";
+import { MAX_HEADER_LINKS, navLinks, phoneTabs } from "./MobileAppBar";
 import { PageHead, Pill, PillRow, Plate, PlateSection, Row, RowList, TextLink, Thumb } from "./kit";
 import { ScreenSkeleton } from "./ScreenSkeleton";
 import { filterVisibleLinks, folderChildren, topLevelLinks, useChurchLinks } from "../hooks/useConfig";
@@ -171,11 +170,12 @@ export const DashboardPage = ({ config }: Props) => {
   const tileLinks = useMemo(() => links.filter((l) => linkPhoto(l) && linkTarget(l)), [links]);
 
   // Routes in the menu on screen: the phone tab bar, or the desktop header on md+.
-  const menuRoutes = useMemo(() => new Set(navLinks(links, desktop ? MAX_HEADER_LINKS : MAX_LINK_TABS).map((t) => t.route)), [links, desktop]);
+  const menuRoutes = useMemo(() => new Set(desktop ? navLinks(links, MAX_HEADER_LINKS).map((t) => t.route) : phoneTabs(links, signedIn).map((t) => t.route)), [links, desktop, signedIn]);
 
   // Phones lead with up to four shortcuts to the church's own tabs (Figma: Home); wide screens have the header menu for that.
-  const shortcuts = useMemo(() => (desktop ? [] : pickShortcuts(allLinks)), [desktop, allLinks]);
+  const shortcuts = useMemo(() => (desktop ? [] : pickShortcuts(allLinks.filter((l) => { const t = linkTarget(l); return !t || !menuRoutes.has(t.href); }))), [desktop, allLinks, menuRoutes]);
   const shortcutIds = useMemo(() => new Set(shortcuts.length >= 2 ? shortcuts.map(linkId) : []), [shortcuts]);
+
 
   // Links already in the menu, shown as tiles, shortcuts, or shown as their own section don't repeat below.
   const pillLinks = useMemo(() => links.filter((l) => {

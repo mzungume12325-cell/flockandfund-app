@@ -31,6 +31,27 @@ export const navLinks = (links: LinkInterface[], max: number) => links
   .sort((a, b) => Number(a.link.linkType === "page") - Number(b.link.linkType === "page"))
   .slice(0, max);
 
+// The phone's bottom bar is the same main buttons in every church (Luca, 2026-12-14): Give, Check-in and Calendar
+// between Home and More. A button the church has not switched on gives its place to the church's next own tab.
+export const MAX_LINK_TABS = 3;
+export const CALENDAR_ROUTE = "/mobile/me?view=upcoming";
+export interface PhoneTab { key: string; route: string; icon?: string; linkType?: string; label?: string; labelKey?: string }
+export const phoneTabs = (links: LinkInterface[], signedIn: boolean): PhoneTab[] => {
+  const all = navLinks(links, links.length);
+  const tabs: PhoneTab[] = [];
+  const used = new Set<string>();
+  ["donation", "checkin"].forEach((type) => {
+    const t = all.find((x) => x.link.linkType === type);
+    if (t) { tabs.push({ key: type, route: t.route, linkType: type, icon: t.link.icon, label: t.link.text || "" }); used.add(t.route); }
+  });
+  // The calendar is the member's own coming events, so it needs a sign-in.
+  if (signedIn) tabs.push({ key: "calendar", route: CALENDAR_ROUTE, icon: "calendar_month", labelKey: "mobile.components.calendar" });
+  all.filter((t) => !used.has(t.route)).forEach((t) => {
+    if (tabs.length < MAX_LINK_TABS) tabs.push({ key: t.link.id || t.route, route: t.route, linkType: t.link.linkType, icon: t.link.icon, label: t.link.text || "" });
+  });
+  return tabs.slice(0, MAX_LINK_TABS);
+};
+
 export const routeSlug = (route: string) => route.split("?")[0].split("/").filter(Boolean).pop() || "";
 
 // Every page link shares the /mobile/page slug, so pages also match on ?id.

@@ -5,8 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Box } from "@mui/material";
 import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
-import { DesktopBack, MobileAppBar, MobileTopHeader, navLinks } from "./MobileAppBar";
-import { MAX_LINK_TABS, MobileTabBar } from "./MobileTabBar";
+import { DesktopBack, MobileAppBar, MobileTopHeader, phoneTabs } from "./MobileAppBar";
+import { MobileTabBar } from "./MobileTabBar";
 import { WebPushEnrollmentSync } from "./WebPushEnrollmentSync";
 import { ChatNotificationBridge } from "./ChatNotificationBridge";
 import { mobileTheme } from "./mobileTheme";
@@ -34,7 +34,7 @@ const MobileShellInner = ({ config, children }: Props) => {
     () => topLevelLinks(filterVisibleLinks(rawLinks, jwt ? context?.userChurch : null)),
     [rawLinks, jwt, context?.userChurch]
   );
-  const rootRoutes = useMemo(() => ["/mobile/dashboard", "/mobile/more", ...navLinks(links, MAX_LINK_TABS).map((t) => t.route)], [links]);
+  const rootRoutes = useMemo(() => ["/mobile/dashboard", "/mobile/more", ...phoneTabs(links, !!jwt).map((t) => t.route)], [links, jwt]);
   const goProfile = () => router.push("/mobile/profileEdit");
 
   // Each new screen fades in. Opacity only: a transform here would pull fixed bars and full-screen sheets out of place
@@ -71,7 +71,7 @@ const MobileShellInner = ({ config, children }: Props) => {
         <Box ref={screenRef} data-testid="screen-fade">{children}</Box>
       </Box>
 
-      <MobileTabBar links={links} />
+      <MobileTabBar links={links} signedIn={!!jwt} />
     </Box>
   );
 };
