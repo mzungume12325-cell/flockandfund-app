@@ -37,7 +37,10 @@ export const MyTasksPage = (_props: Props) => {
     if (!deepLinkId || loading || !personId) return;
     const match = [...cards, ...tasks].find((t) => t.id === deepLinkId);
     if (match) setOpen(match);
-    else if (churchId && jwt) window.location.replace(adminLoginUrl(EnvironmentHelper.Common.B1AdminRoot, churchId, jwt, "/serving/tasks/" + encodeURIComponent(deepLinkId)));
+    else if (churchId && jwt) {
+      const url = adminLoginUrl(EnvironmentHelper.Common.B1AdminRoot, churchId, jwt, "/serving/tasks/" + encodeURIComponent(deepLinkId));
+      if (url) window.location.replace(url);
+    }
   }, [deepLinkId, loading, personId, cards, tasks, churchId, jwt]);
 
   const closeSheet = () => {

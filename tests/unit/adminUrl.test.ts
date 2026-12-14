@@ -9,6 +9,12 @@ describe("adminLoginUrl", () => {
     assert.equal(adminLoginUrl("https://domain.net/admin/", "CHU1", "a.b.c", "/profile"), "https://domain.net/admin/login?churchId=CHU1&returnUrl=%2Fprofile#jwt=a.b.c");
   });
 
+  it("gives no link, rather than throwing, when no admin address is set", () => {
+    assert.equal(adminLoginUrl("", "CHU1", "a.b.c"), "");
+    assert.equal(adminLoginUrl(undefined, "CHU1", "a.b.c"), "");
+    assert.equal(adminLoginUrl("/admin", "CHU1", "a.b.c"), "");
+  });
+
   it("is unchanged for the hosted admin root", () => {
     assert.equal(adminLoginUrl("https://admin.b1.church", "CHU1", "a.b.c", "/mobile/navigation"), "https://admin.b1.church/login?churchId=CHU1&returnUrl=%2Fmobile%2Fnavigation#jwt=a.b.c");
   });
