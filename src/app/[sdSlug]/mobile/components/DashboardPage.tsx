@@ -26,7 +26,7 @@ import { LINK_VIEW_COUNTS_KEY, linkId, linkTarget, openExternal } from "../helpe
 import { useMyAttendance, useMyCards, useMyFormSubmissions, useMyTasks } from "../helpers/myRecords";
 import { AttendanceTeaser, EventsTeaser, FormsTeaser, GroupsTeaser, ServingTeaser, TasksTeaser, useLatestPosts, useMyGroups, usePublicRegisterableEvents, useUpcomingEvents, useUpcomingServing } from "./HomeTeasers";
 import { NewsCard, PostSheet } from "./NewsCard";
-import { GiveStrip, NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
+import { GiveStrip, InstallBanner, NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
 import { Icon } from "@mui/material";
 import { linkTypeToIcon } from "./mobileTheme";
 import { useChurchPlaylists } from "./SermonCard";
@@ -400,6 +400,7 @@ export const DashboardPage = ({ config }: Props) => {
       ) : (
         // One card per section on a phone, with what is next and the shortcuts leading (Figma: Home).
         <Box data-testid="home-cards" sx={{ display: "grid", gap: "16px", pb: "8px" }}>
+          <InstallBanner churchName={churchName} />
           {nextUp}
           <Shortcuts links={shortcuts} />
           {allLinks.some((l) => l.linkType === "donation") && config?.allowDonations !== false && <GiveStrip churchName={churchName} />}

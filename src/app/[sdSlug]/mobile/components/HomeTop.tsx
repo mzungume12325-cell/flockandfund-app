@@ -4,10 +4,12 @@
 // people open most.
 import React from "react";
 import Link from "next/link";
-import { Box, Button, Icon, Typography } from "@mui/material";
+import { Box, Button, Icon, IconButton, Typography } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import type { LinkInterface } from "@churchapps/helpers";
 import { DateHelper } from "@churchapps/helpers";
 import { Locale } from "@churchapps/apphelper";
+import { InstallPromptHelper } from "@/helpers/InstallPromptHelper";
 import { mobileTheme, linkTypeToIcon } from "./mobileTheme";
 import { linkId, linkTarget, openExternal } from "../helpers/dashboardLinks";
 import type { HomeUpcomingEvent } from "./HomeTeasers";
@@ -123,6 +125,63 @@ export const GiveStrip = ({ churchName }: { churchName?: string }) => (
     <Button variant="contained" component={Link} href="/mobile/donate?view=give" data-testid="home-give" sx={{ flex: "none" }}>{Locale.label("mobile.giving.give")}</Button>
   </Box>
 );
+
+const INSTALL_DISMISSED_KEY = "ff-install-banner-dismissed";
+const INSTALL_QUIET_DAYS = 30;
+
+const runningAsApp = () => typeof window !== "undefined"
+  && (window.matchMedia?.("(display-mode: standalone)").matches || (window.navigator as Navigator & { standalone?: boolean }).standalone === true);
+
+// "Get the app" (Figma: Home 85:10). Shown in the browser only, until it is installed or set aside for a month.
+// Where the browser offers a one-tap install (Android Chrome) the button uses it; elsewhere it opens the steps.
+export const InstallBanner = ({ churchName }: { churchName?: string }) => {
+  const [show, setShow] = React.useState(false);
+  const [canPrompt, setCanPrompt] = React.useState(false);
+
+  React.useEffect(() => {
+    if (runningAsApp()) return;
+    const dismissedAt = Number(window.localStorage.getItem(INSTALL_DISMISSED_KEY) || 0);
+    if (Date.now() - dismissedAt < INSTALL_QUIET_DAYS * 86400000) return;
+    setShow(true);
+    InstallPromptHelper.start();
+    return InstallPromptHelper.subscribe((state) => {
+      setCanPrompt(!!state.deferred);
+      if (state.installed) setShow(false);
+    });
+  }, []);
+
+  if (!show) return null;
+
+  const dismiss = () => {
+    window.localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now()));
+    setShow(false);
+  };
+  const install = async () => {
+    const { deferred } = InstallPromptHelper.getState();
+    if (!deferred) return;
+    await deferred.prompt();
+    const choice = await deferred.userChoice;
+    InstallPromptHelper.clearDeferredPrompt();
+    if (choice.outcome === "accepted") setShow(false);
+  };
+
+  return (
+    <Box data-testid="home-install-banner" sx={{ mx: { xs: "16px", md: 0 }, pl: "16px", pr: "6px", py: "12px", borderRadius: "16px", bgcolor: tc.surface, border: `1px solid ${tc.border}`, display: "flex", alignItems: "center", gap: "8px" }}>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography sx={{ fontSize: 15, lineHeight: "21px", fontWeight: 600, color: tc.text }}>
+          {churchName ? Locale.label("mobile.dashboard.getTheAppOf").replace("{}", churchName) : Locale.label("mobile.dashboard.getTheApp")}
+        </Typography>
+        <Typography sx={{ fontSize: 13, lineHeight: "18px", color: tc.textSecondary }}>{Locale.label("mobile.dashboard.getTheAppWhy")}</Typography>
+      </Box>
+      {canPrompt
+        ? <Button variant="contained" onClick={install} data-testid="home-install" sx={{ flex: "none" }}>{Locale.label("mobile.dashboard.install")}</Button>
+        : <Button variant="contained" component={Link} href="/mobile/install" data-testid="home-install" sx={{ flex: "none" }}>{Locale.label("mobile.dashboard.install")}</Button>}
+      <IconButton aria-label={Locale.label("mobile.dashboard.notNow")} onClick={dismiss} data-testid="home-install-dismiss" sx={{ flex: "none", width: 44, height: 44, color: tc.textSecondary }}>
+        <CloseIcon sx={{ fontSize: 20 }} />
+      </IconButton>
+    </Box>
+  );
+};
 
 // Month over day, as on a wall calendar. Stands where an event has no picture.
 export const DateBlock = ({ date }: { date: Date }) => (
