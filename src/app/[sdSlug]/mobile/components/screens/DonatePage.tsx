@@ -292,6 +292,34 @@ function DonatePageInner({ config }: Props) {
     );
   };
 
+  // Flock & Fund, Figma "My giving" (55:601): on the landing a gift reads as its day, then the fund and how it was paid.
+  const giftRow = (d: DonationInterface, i: number) => {
+    const day = DateHelper.toDate(d.donationDate).toLocaleDateString(undefined, { month: "long", day: "numeric" });
+    return (
+      <Row
+        key={d.id || i}
+        title={day}
+        subtitle={[d.fund?.name, d.method].filter(Boolean).join(" · ") || undefined}
+        trailing={<Amount value={CurrencyHelper.formatCurrencyWithLocale(amountOf(d), d.currency || pageCurrency)} pending={d.status === "pending"} />}
+      />
+    );
+  };
+  // The next time a recurring gift is taken, counted on from the day it started.
+  const nextGiftDay = (sub: SubscriptionRow): string | null => {
+    if (!sub.billing_cycle_anchor) return null;
+    const unit = sub.plan?.interval || "month";
+    const step = Math.max(1, sub.plan?.interval_count || 1);
+    const next = new Date(sub.billing_cycle_anchor * 1000);
+    const now = Date.now();
+    for (let i = 0; i < 2000 && next.getTime() <= now; i++) {
+      if (unit === "day") next.setDate(next.getDate() + step);
+      else if (unit === "week") next.setDate(next.getDate() + 7 * step);
+      else if (unit === "year") next.setFullYear(next.getFullYear() + step);
+      else next.setMonth(next.getMonth() + step);
+    }
+    return next.getTime() > now ? next.toLocaleDateString(undefined, { month: "long", day: "numeric" }) : null;
+  };
+
   if (!isAuthenticated) {
     return (
       <Box>
@@ -426,64 +454,53 @@ function DonatePageInner({ config }: Props) {
     );
   }
 
-  const recent = sortedDonations.slice(0, 3);
+  const recent = sortedDonations.slice(0, 5);
+  const primarySx = { display: "flex", mx: { xs: "16px", md: 0 }, mt: "16px", width: { xs: "calc(100% - 32px)", md: "100%" }, minHeight: 52, fontSize: 16, fontWeight: 600 };
 
   return (
     <Box>
-      <PageHead title={Locale.label("mobile.screenTitles.donation")} lede={church?.name}>
-        {canGiveOnline && <Button variant="contained" onClick={() => setView("give")}>{Locale.label("mobile.giving.give")}</Button>}
-        {donations.length > 0 && <Button variant="outlined" onClick={() => handlePrintStatement(String(latestYear))}>{Locale.label("mobile.screens.printStatement")}</Button>}
-      </PageHead>
+      <PageHead title={Locale.label("mobile.screenTitles.donation")} lede={church?.name} />
       {messageAlert}
+      {historyVisible && (
+        <Box data-testid="giving-total-card" sx={{ mx: { xs: "16px", md: 0 }, mb: "12px", p: "16px", borderRadius: "16px", bgcolor: tc.goldBg }}>
+          <Typography sx={{ fontSize: 14, color: tc.textSecondary }}>{Locale.label("mobile.giving.givenIn").replace("{}", statementYearLabel(latestYear, startMonth))}</Typography>
+          <Box data-testid="giving-ytd-total"><BigNumber>{CurrencyHelper.formatCurrencyWithLocale(ytd.total || 0, pageCurrency)}</BigNumber></Box>
+          {ytd.isConverted && (
+            <Typography data-testid="giving-ytd-converted-note" sx={{ fontSize: 13.5, color: tc.textSecondary }}>{Locale.label("mobile.screens.convertedAtCurrentRates")}</Typography>
+          )}
+          {donations.length > 0 && <TextLink onClick={() => handlePrintStatement(String(latestYear))}>{Locale.label("mobile.giving.myStatement")}</TextLink>}
+        </Box>
+      )}
+      {canGiveOnline && subscriptions.map((sub) => {
+        const subCurrency = sub.plan?.currency || pageCurrency;
+        const funds = (sub.funds || []).map((f) => f.name).join(", ");
+        const amount = CurrencyHelper.formatCurrencyWithLocale((sub.plan?.amount || 0) / 100, subCurrency);
+        const monthly = (sub.plan?.interval || "month") === "month" && (sub.plan?.interval_count || 1) === 1;
+        const next = nextGiftDay(sub);
+        return (
+          <Box key={sub.id} data-testid="giving-recurring-card" sx={{ mx: { xs: "16px", md: 0 }, mb: "12px", p: "14px 16px", borderRadius: "16px", border: `1px solid ${tc.border}`, bgcolor: tc.surface, display: "flex", alignItems: "center", gap: "12px" }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: 12, lineHeight: "18px", fontWeight: 650, letterSpacing: "0.07em", textTransform: "uppercase", color: tc.goldText }}>{Locale.label(monthly ? "mobile.giving.monthlyGift" : "mobile.giving.recurringGift")}</Typography>
+              <Typography sx={{ fontSize: 16, fontWeight: 600, color: tc.text }}>{funds ? Locale.label("mobile.giving.giftTo").replace("{amount}", amount).replace("{fund}", funds) : amount}</Typography>
+              <Typography sx={{ fontSize: 13.5, color: tc.textSecondary }}>{[next && Locale.label("mobile.giving.nextOn").replace("{}", next), getSubPaymentMethod(sub)].filter(Boolean).join(" · ")}</Typography>
+            </Box>
+            <Button variant="outlined" href={sliceHref("manage")} sx={{ flex: "none" }}>{Locale.label("mobile.giving.change")}</Button>
+          </Box>
+        );
+      })}
       <Plate>
         {noteSection}
         {!canGiveOnline && (
           <PlateSection><QuietEmpty>{Locale.label("mobile.screens.onlineGivingNotSetUp")}</QuietEmpty></PlateSection>
         )}
         {historyVisible && (
-          <PlateSection title={statementYearLabel(latestYear, startMonth)} action={<TextLink href={sliceHref("history")}>{Locale.label("mobile.giving.allHistory")}</TextLink>}>
-            <Box data-testid="giving-ytd-total"><BigNumber>{CurrencyHelper.formatCurrencyWithLocale(ytd.total || 0, pageCurrency)}</BigNumber></Box>
-            <Typography sx={{ fontSize: 13.5, color: tc.textSecondary }}>
-              {latestYear === currentYear
-                ? (ytd.count === 1 ? Locale.label("mobile.screens.totalThisYearGift") : Locale.label("mobile.screens.totalThisYearGifts")).replace("{}", String(ytd.count))
-                : giftsLabel(ytd.count)}
-            </Typography>
-            {ytd.isConverted && (
-              <Typography data-testid="giving-ytd-converted-note" sx={{ fontSize: 13.5, color: tc.textSecondary }}>{Locale.label("mobile.screens.convertedAtCurrentRates")}</Typography>
-            )}
-          </PlateSection>
-        )}
-
-        {canGiveOnline && <PlateSection title={Locale.label("mobile.screens.recurring")} action={<TextLink href={sliceHref("manage")}>{Locale.label("mobile.screens.tabManage")}</TextLink>}>
-          {subscriptions.length === 0
-            ? <QuietEmpty>{Locale.label("mobile.giving.noRecurring")}</QuietEmpty>
-            : (
-              <RowList>
-                {subscriptions.map((sub) => {
-                  const intervalCount = sub.plan?.interval_count || 1;
-                  const interval = `${intervalCount} ${sub.plan?.interval || "month"}${intervalCount > 1 ? "s" : ""}`;
-                  const subCurrency = sub.plan?.currency || pageCurrency;
-                  const funds = (sub.funds || []).map((f) => f.name).join(", ");
-                  return (
-                    <Row
-                      key={sub.id}
-                      title={CurrencyHelper.formatCurrencyWithLocale((sub.plan?.amount || 0) / 100, subCurrency) + (funds ? ` · ${funds}` : "")}
-                      subtitle={`${Locale.label("mobile.screens.everyInterval").replace("{}", interval)} · ${getSubPaymentMethod(sub)}`}
-                    />
-                  );
-                })}
-              </RowList>
-            )}
-        </PlateSection>}
-
-        {historyVisible && (
           <PlateSection
-            title={Locale.label("mobile.screens.recentActivity")}
-            action={canGiveOnline && recent.length > 0 && <TextLink onClick={() => setView("give")}>{Locale.label("mobile.giving.repeatLastGift")}</TextLink>}
+            title={latestYear === currentYear ? Locale.label("mobile.giving.thisYear") : statementYearLabel(latestYear, startMonth)}
+            action={<TextLink href={sliceHref("history")}>{Locale.label("mobile.giving.allHistory")}</TextLink>}
           >
             {donationsLoading && <QuietEmpty>{Locale.label("mobile.screens.loading")}</QuietEmpty>}
             {!donationsLoading && recent.length === 0 && <QuietEmpty>{Locale.label("mobile.screens.donationsWillAppear")}</QuietEmpty>}
-            {recent.length > 0 && <RowList>{recent.map(donationRow)}</RowList>}
+            {recent.length > 0 && <RowList>{recent.map(giftRow)}</RowList>}
           </PlateSection>
         )}
 
@@ -510,6 +527,11 @@ function DonatePageInner({ config }: Props) {
           </PlateSection>
         )}
       </Plate>
+      {canGiveOnline && (
+        <Button variant="contained" data-testid="giving-give" onClick={() => setView("give")} sx={primarySx}>
+          {Locale.label(donations.length > 0 ? "mobile.giving.giveAgain" : "mobile.giving.give")}
+        </Button>
+      )}
     </Box>
   );
 }
