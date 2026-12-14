@@ -1,8 +1,13 @@
 "use client";
 
+// Flock & Fund: the Live service screen, built from the Figma design (live 94:221, coming up 94:305): the video on a
+// rounded card, Live now and how long it has been on, the chat's last lines with Join the chat, and the church's other
+// tabs as rows. Before a service: when it starts, on the gold card. With none planned: a way to earlier sermons.
+// What it asks of the server and the chat is what the stock screen asked (scripts/fixtures/member-rest-stock-requests.json).
 import React, { useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import UserContext from "@/context/UserContext";
-import { Box, Icon } from "@mui/material";
+import { Box, Button, Icon, Skeleton, Typography } from "@mui/material";
 import { Locale, ConversationStore } from "@churchapps/apphelper";
 import { DateHelper, type ConversationInterface, type MessageInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
@@ -16,7 +21,10 @@ import { VideoContainer } from "@/components/video/VideoContainer";
 import { Chat } from "@/components/video/chat/Chat";
 import { HostChat } from "@/components/video/chat/host";
 import { mobileTheme } from "../mobileTheme";
-import { BackVerb, PageHead, Plate, PlateSection, QuietEmpty, Row, RowList, StatusBadge, TextLink, useSliceView } from "../kit";
+import { BackVerb, PageHead, QuietEmpty, TextLink, useSliceView } from "../kit";
+import { ListCard, ListRow, ListSection, Notice, RoundAvatar, cardSx, headSx, screenSx } from "../ListCard";
+import { getInitials } from "../util";
+import { startedWords } from "../../helpers/memberRest";
 
 interface Props {
   config: ConfigurationInterface;
@@ -32,7 +40,7 @@ const tabUrl = (tab: StreamingTabInterface) => {
 };
 
 const formatStart = (date: Date) => {
-  const d = date.toLocaleDateString(DateHelper.locale, { weekday: "long", month: "short", day: "numeric" });
+  const d = date.toLocaleDateString(DateHelper.locale, { weekday: "long", month: "long", day: "numeric" });
   const t = date.toLocaleTimeString(DateHelper.locale, { hour: "numeric", minute: "2-digit" });
   return `${d}, ${t}`;
 };
@@ -46,16 +54,21 @@ const startsIn = (ms: number) => {
   return Locale.label("mobile.stream.startsInMinutes").replace("{}", String(minutes));
 };
 
-// Last couple of chat lines as the section teaser; the full chat lives in the slice.
+const lineSx = { fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary } as const;
+
+// The chat's last two lines, each with who wrote it; the whole chat opens in its own view.
 const ChatTeaser = ({ conversationId }: { conversationId: string }) => {
   const [messages, setMessages] = useState<MessageInterface[]>([]);
   useEffect(() => ConversationStore.subscribe(conversationId, (conv: ConversationInterface) => setMessages(conv.messages ?? [])), [conversationId]);
   const recent = messages.filter((m) => m.messageType === "message" || !m.messageType).slice(-2);
-  if (recent.length === 0) return <QuietEmpty>{Locale.label("mobile.components.noMessages")}</QuietEmpty>;
+  if (recent.length === 0) return <Box sx={{ minHeight: 48, p: "12px", boxSizing: "border-box" }}><QuietEmpty>{Locale.label("mobile.stream.noChatYet")}</QuietEmpty></Box>;
   return (
-    <RowList>
-      {recent.map((m, i) => <Row key={m.id ?? i} title={m.displayName || Locale.label("mobile.components.unknown")} subtitle={m.content} sx={{ minHeight: 48 }} />)}
-    </RowList>
+    <>
+      {recent.map((m, i) => {
+        const who = m.displayName || Locale.label("mobile.components.unknown");
+        return <ListRow key={m.id ?? i} data-testid="stream-chat-line" leading={<RoundAvatar initials={getInitials(who)} size={36} />} label={who} line={m.content} />;
+      })}
+    </>
   );
 };
 
@@ -63,14 +76,18 @@ export const StreamPage = ({ config }: Props) => {
   const keyName = config?.church?.subDomain;
   const [view, setView] = useSliceView();
   const [streamConfig, setStreamConfig] = useState<StreamConfigInterface | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [chatState, setChatState] = useState<ChatStateInterface | null>(null);
-  const [currentService, setCurrentService] = useState<StreamingServiceExtendedInterface | null>(null);
+  // undefined until the service timer has looked once; null when nothing is planned.
+  const [currentService, setCurrentService] = useState<StreamingServiceExtendedInterface | null | undefined>(undefined);
   const [chatReady, setChatReady] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const joinedServiceIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!keyName) return;
+    setLoadFailed(false);
     StreamChatManager.initUser();
     setChatState({ ...ChatHelper.current });
     const stopTimer = StreamingServiceHelper.initTimer((cs) => { setCurrentService(cs); });
@@ -85,7 +102,10 @@ export const StreamPage = ({ config }: Props) => {
       await StreamChatManager.initStream();
       setChatReady(true);
     };
-    loadData().catch((error) => console.error("Failed to load stream config:", error));
+    loadData().catch((error) => {
+      console.error("Failed to load stream config:", error);
+      setLoadFailed(true);
+    });
     return () => {
       stopTimer();
       const main = ChatHelper.current.mainConversation;
@@ -96,7 +116,7 @@ export const StreamPage = ({ config }: Props) => {
       ChatHelper.current.hostConversation = null;
       joinedServiceIdRef.current = null;
     };
-  }, [keyName]);
+  }, [keyName, attempt]);
 
   useEffect(() => {
     if (!(currentService && streamConfig && chatReady)) return;
@@ -134,73 +154,58 @@ export const StreamPage = ({ config }: Props) => {
   // Same rule as the website player: the video frame appears an hour before the service.
   const showPlayer = !!currentService && (countdownMs === null || countdownMs <= 3600 * 1000);
   const serviceTitle = currentService?.label || currentService?.sermon?.title || "";
+  const sermonTitle = currentService?.label && currentService?.sermon?.title && currentService.sermon.title !== currentService.label ? currentService.sermon.title : "";
 
-  const title = Locale.label("mobile.screenTitles.stream");
   const tabs = streamConfig?.tabs || [];
   const user = chatState?.user ?? ChatHelper.current.user;
+  const loading = !loadFailed && (!streamConfig || currentService === undefined);
+  const nothingPlanned = !loadFailed && !!streamConfig && currentService === null;
+
+  const head = <PageHead title={Locale.label("mobile.stream.title")} sx={headSx} />;
 
   const media = (
-    <Box sx={{ px: { xs: "12px", md: 0 }, pb: "16px" }}>
-      <Box sx={{
-        maxWidth: 880,
-        position: "relative",
-        aspectRatio: "16 / 9",
-        borderRadius: "10px",
-        overflow: "hidden",
-        bgcolor: tc.primaryDeep,
-        color: "#fff",
-        "& #videoContainer": { position: "absolute", inset: 0 },
-        "& #videoContainer iframe, & #noVideoContent": { position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 },
-        "& #noVideoContent h3, & #noVideoContent p": { color: "#fff", m: 0 },
-        // "The current service has ended." is the only child; keep it off the rounded edge.
-        "& #noVideoContent > h3:only-child": { p: "16px 18px", fontSize: 18, lineHeight: "24px" }
-      }}>
-        {showPlayer
-          ? <VideoContainer overlayContent={false} currentService={currentService} embedded={true} />
-          : (
-            <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "4px", p: "16px 18px" }}>
-              <Box component="span" sx={{ fontSize: 11, lineHeight: "16px", fontWeight: 650, letterSpacing: "0.09em", textTransform: "uppercase", opacity: 0.8 }}>
-                {countdownMs !== null && countdownMs > 0 ? startsIn(countdownMs) : Locale.label("mobile.stream.offlineBody")}
-              </Box>
-              <Box component="span" sx={{ fontSize: 22, lineHeight: "27px", fontWeight: 650, letterSpacing: "-0.01em" }}>
-                {serviceTitle || Locale.label("mobile.stream.offlineTitle")}
-              </Box>
+    <Box data-testid="stream-video" data-player={showPlayer ? "true" : "false"} sx={{
+      position: "relative",
+      aspectRatio: "16 / 9",
+      borderRadius: "16px",
+      overflow: "hidden",
+      bgcolor: tc.primaryDeep,
+      color: "#fff",
+      "& #videoContainer": { position: "absolute", inset: 0 },
+      "& #videoContainer iframe, & #noVideoContent": { position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 },
+      "& #noVideoContent h3, & #noVideoContent p": { color: "#fff", m: 0 },
+      // "The current service has ended." is the only child; keep it off the rounded edge.
+      "& #noVideoContent > h3:only-child": { p: "16px 18px", fontSize: 18, lineHeight: "24px" }
+    }}>
+      {showPlayer
+        ? <VideoContainer overlayContent={false} currentService={currentService} embedded={true} />
+        : (
+          <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "4px", p: "16px" }}>
+            <Box component="span" data-testid="stream-starts-in" sx={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", opacity: 0.8 }}>
+              {countdownMs !== null && countdownMs > 0 ? startsIn(countdownMs) : Locale.label("mobile.stream.offlineBody")}
             </Box>
-          )}
-      </Box>
+            <Box component="span" sx={{ fontSize: 22, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.2px", overflowWrap: "anywhere" }}>
+              {serviceTitle || Locale.label("mobile.stream.offlineTitle")}
+            </Box>
+          </Box>
+        )}
     </Box>
-  );
-
-  const head = (
-    <PageHead
-      title={(
-        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          {title}
-          {isLive
-            ? <StatusBadge tone="bad" dot>{Locale.label("mobile.stream.live")}</StatusBadge>
-            : <StatusBadge tone="neu">{Locale.label("mobile.stream.offline")}</StatusBadge>}
-        </Box>
-      )}
-      lede={!isLive && currentService?.localCountdownTime && countdownMs !== null && countdownMs > 0
-        ? Locale.label("mobile.stream.nextStream").replace("{}", formatStart(currentService.localCountdownTime))
-        : undefined}
-    />
   );
 
   const renderFull = (tab: StreamingTabInterface) => {
     if (tab.type === "chat") {
       return chatState?.mainConversation
         ? <Chat conversation={chatState.mainConversation} user={user} visible={true} enableAttendance={true} embedded={true} />
-        : <QuietEmpty>{Locale.label("mobile.stream.chatClosed")}</QuietEmpty>;
+        : <QuietEmpty>{Locale.label("mobile.stream.chatOpensLater")}</QuietEmpty>;
     }
     if (tab.type === "hostchat") {
       return chatState?.hostConversation
         ? <HostChat conversation={chatState.hostConversation} user={user} visible={true} />
-        : <QuietEmpty>{Locale.label("mobile.stream.chatClosed")}</QuietEmpty>;
+        : <QuietEmpty>{Locale.label("mobile.stream.chatOpensLater")}</QuietEmpty>;
     }
     const src = tabUrl(tab);
     return src
-      ? <Box component="iframe" src={src} title={tab.text} sandbox={TAB_SANDBOX} sx={{ display: "block", width: "100%", height: "70vh", border: 0, borderRadius: "6px" }} />
+      ? <Box component="iframe" src={src} title={tab.text} sandbox={TAB_SANDBOX} sx={{ display: "block", width: "100%", height: "70vh", border: 0, borderRadius: "12px" }} />
       : null;
   };
 
@@ -209,63 +214,128 @@ export const StreamPage = ({ config }: Props) => {
 
   if (sliceTab) {
     return (
-      <Box>
-        {head}
+      <Box data-testid="stream-tab-view" sx={screenSx}>
+        <Box>
+          <BackVerb label={Locale.label("mobile.stream.backToService")} onClick={() => setView("")} />
+          {head}
+        </Box>
         {media}
-        <BackVerb label={Locale.label("mobile.stream.backToStream")} onClick={() => setView("")} />
-        <Plate>
-          <PlateSection title={sliceTab.text} sx={{
+        <ListSection title={sliceTab.text}>
+          <Box sx={{
+            ...cardSx,
+            p: "12px",
             "& #chatReceive": { maxHeight: "55vh", overflowY: "auto", py: "4px" },
             "& #chatSend": { pt: "10px" },
             "& #attendanceCount": { display: "inline-block", mb: "8px", color: tc.link, fontSize: 13.5, textDecoration: "none" },
             "& #chatClosed": { pt: "10px", color: tc.textSecondary, fontSize: 14 }
           }}>
             {renderFull(sliceTab)}
-          </PlateSection>
-        </Plate>
+          </Box>
+        </ListSection>
       </Box>
     );
   }
 
   const chatTabs = tabs.map((t, i) => ({ t, i })).filter(({ t }) => t.type === "chat" || t.type === "hostchat");
   const otherTabs = tabs.map((t, i) => ({ t, i })).filter(({ t }) => t.type !== "chat" && t.type !== "hostchat" && tabUrl(t));
+  const since = isLive && currentService?.localCountdownTime && now ? now - currentService.localCountdownTime.getTime() : null;
+  const sinceWords = startedWords(since, {
+    soon: Locale.label("mobile.stream.startsSoon"),
+    now: Locale.label("mobile.stream.justStarted"),
+    minutes: { one: Locale.label("mobile.stream.startedMinuteOne"), many: Locale.label("mobile.stream.startedMinutes") },
+    hours: { one: Locale.label("mobile.stream.startedHourOne"), many: Locale.label("mobile.stream.startedHours") }
+  });
 
   return (
-    <Box>
+    <Box data-testid="stream-screen" data-live={isLive ? "true" : "false"} sx={screenSx}>
       {head}
-      {media}
-      {(chatTabs.length > 0 || otherTabs.length > 0) && (
-        <Plate>
-          {chatTabs.map(({ t, i }) => {
-            const conversation = t.type === "chat" ? chatState?.mainConversation : chatState?.hostConversation;
-            return (
-              <PlateSection
-                key={i}
-                title={t.text}
-                action={conversation ? <TextLink onClick={() => setView(`tab${i}`)}>{Locale.label("mobile.stream.openChat")}</TextLink> : undefined}
-              >
-                {conversation?.id
-                  ? <ChatTeaser conversationId={conversation.id} />
-                  : <QuietEmpty>{Locale.label("mobile.stream.chatClosed")}</QuietEmpty>}
-              </PlateSection>
-            );
-          })}
-          {otherTabs.length > 0 && (
-            <PlateSection>
-              <RowList>
-                {otherTabs.map(({ t, i }) => (
-                  <Row
-                    key={i}
-                    onClick={() => setView(`tab${i}`)}
-                    leading={t.icon ? <Icon sx={{ color: tc.textSecondary }}>{t.icon}</Icon> : undefined}
-                    title={t.text}
-                    chevron
-                  />
-                ))}
-              </RowList>
-            </PlateSection>
+
+      {loading && (
+        <Box data-testid="stream-loading" sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <Skeleton variant="rounded" sx={{ width: "100%", height: "auto", aspectRatio: "16 / 9", borderRadius: "16px" }} />
+          <Skeleton variant="text" width="50%" height={28} />
+        </Box>
+      )}
+
+      {loadFailed && (
+        <Box data-testid="stream-load-error" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
+          <Notice tone="error">{Locale.label("mobile.stream.loadError")}</Notice>
+          <Button variant="outlined" data-testid="stream-retry" onClick={() => setAttempt((a) => a + 1)}>{Locale.label("mobile.sermons.tryAgain")}</Button>
+        </Box>
+      )}
+
+      {nothingPlanned && (
+        <Box data-testid="stream-none" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+          <Typography component="h2" sx={{ fontSize: 16, lineHeight: "24px", fontWeight: 600, color: tc.text, m: 0 }}>{Locale.label("mobile.stream.noneTitle")}</Typography>
+          <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.textSecondary }}>{Locale.label("mobile.stream.noneBody")}</Typography>
+          <Button variant="outlined" component={Link} href="/mobile/sermons" data-testid="stream-sermons">{Locale.label("mobile.stream.earlierSermons")}</Button>
+        </Box>
+      )}
+
+      {currentService && (
+        <>
+          {media}
+          {isLive && (
+            <Box data-testid="stream-live-head" sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: "4px", height: 20, px: "8px", borderRadius: "999px", bgcolor: tc.error, color: "#fff", fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase" }}>
+                  <Box component="span" aria-hidden sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#fff" }} />
+                  {Locale.label("mobile.stream.liveNow")}
+                </Box>
+                {sinceWords && <Typography component="span" sx={lineSx}>{sinceWords}</Typography>}
+              </Box>
+              {serviceTitle && <Typography component="h2" sx={{ fontSize: 20, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.2px", color: tc.text, overflowWrap: "anywhere", m: 0 }}>{serviceTitle}</Typography>}
+              {sermonTitle && <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.textSecondary, overflowWrap: "anywhere" }}>{sermonTitle}</Typography>}
+            </Box>
           )}
-        </Plate>
+          {!isLive && currentService.localCountdownTime && countdownMs !== null && countdownMs > 0 && (
+            <Box data-testid="stream-next" sx={{ bgcolor: tc.goldBg, borderRadius: "16px", p: "12px", display: "flex", flexDirection: "column", gap: "2px" }}>
+              <Typography sx={lineSx}>{Locale.label("mobile.stream.nextService")}</Typography>
+              <Typography sx={{ fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.text }}>{formatStart(currentService.localCountdownTime)}</Typography>
+              <Typography sx={lineSx}>{Locale.label("mobile.stream.videoWhenStarts")}</Typography>
+            </Box>
+          )}
+        </>
+      )}
+
+      {!loading && !loadFailed && !!currentService && chatTabs.map(({ t, i }) => {
+        const conversation = t.type === "chat" ? chatState?.mainConversation : chatState?.hostConversation;
+        return (
+          <ListSection
+            key={i}
+            title={t.text}
+            testId="stream-chat"
+            action={conversation ? <TextLink onClick={() => setView(`tab${i}`)} data-testid="stream-open-chat" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{Locale.label("mobile.stream.openChat")}</TextLink> : undefined}
+          >
+            <ListCard>
+              {conversation?.id
+                ? (
+                  <>
+                    <ChatTeaser conversationId={conversation.id} />
+                    <ListRow onClick={() => setView(`tab${i}`)} data-testid="stream-join-chat" label={<Box component="span" sx={{ color: tc.primary, fontWeight: 600 }}>{Locale.label("mobile.stream.joinChat")}</Box>} chevron />
+                  </>
+                )
+                : <Box sx={{ minHeight: 48, p: "12px", boxSizing: "border-box" }}><QuietEmpty>{Locale.label("mobile.stream.chatOpensLater")}</QuietEmpty></Box>}
+            </ListCard>
+          </ListSection>
+        );
+      })}
+
+      {!loading && !loadFailed && otherTabs.length > 0 && (
+        <ListSection title={Locale.label("mobile.stream.more")} testId="stream-more">
+          <ListCard>
+            {otherTabs.map(({ t, i }) => (
+              <ListRow
+                key={i}
+                onClick={() => setView(`tab${i}`)}
+                data-testid="stream-tab-row"
+                leading={t.icon ? <Icon sx={{ color: tc.textSecondary, fontSize: 22 }}>{t.icon}</Icon> : undefined}
+                label={t.text}
+                chevron
+              />
+            ))}
+          </ListCard>
+        </ListSection>
       )}
     </Box>
   );

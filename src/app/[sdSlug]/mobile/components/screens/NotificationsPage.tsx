@@ -19,8 +19,8 @@ import { useNotificationDiagnostics } from "../../hooks/useNotificationDiagnosti
 import { openExternal } from "../../helpers/dashboardLinks";
 import { PageHead, QuietEmpty, SignInPrompt } from "../kit";
 import { ListCard, ListRow, ListSection, Notice, cardSx, headSx, pressSx, screenSx } from "../ListCard";
-import { notificationKind, notificationLine, notificationWhen, splitNotifications, type NoticeKind } from "../../helpers/memberSermons";
-import { ConversationAvatar, conversationHref, fetchConversations, type Conversation, type NotificationItem } from "../NotificationBellMenu";
+import { notificationKind, notificationLine, notificationWhen, splitNotifications } from "../../helpers/memberSermons";
+import { ConversationAvatar, KIND_KEYS, conversationHref, fetchConversations, type Conversation, type NotificationItem } from "../NotificationBellMenu";
 
 interface Props {
   config?: ConfigurationInterface;
@@ -30,17 +30,7 @@ const TEASER_COUNT = 3;
 
 const hiddenSx = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
 
-const KIND_KEYS: Record<Exclude<NoticeKind, "">, string> = {
-  message: "mobile.inbox.kindMessage",
-  announcement: "mobile.inbox.kindAnnouncement",
-  group: "mobile.inbox.kindGroup",
-  serving: "mobile.inbox.kindServing",
-  task: "mobile.inbox.kindTask",
-  event: "mobile.inbox.kindEvent",
-  giving: "mobile.inbox.kindGiving",
-  checkin: "mobile.inbox.kindCheckin",
-  form: "mobile.inbox.kindForm"
-};
+
 
 export const NotificationsPage = ({ config: _config }: Props) => {
   const tc = mobileTheme.colors;

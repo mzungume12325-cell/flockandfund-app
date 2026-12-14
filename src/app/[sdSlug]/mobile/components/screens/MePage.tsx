@@ -31,6 +31,7 @@ import { ALL_FILTER, MY_GROUPS_FILTER, eventTags, filterEvents, signedUpNames, t
 import { BackVerb, Eyebrow, PageHead, QuietEmpty, RowList, TextLink, personPhoto, useSliceView, ViewToggle } from "../kit";
 import { ListCard, ListRow, ListSection, RoundAvatar, cardSx, headSx, pressSx, screenSx } from "../ListCard";
 import { dotLine, givenInYear, householdLine, visitsSince } from "../../helpers/memberMe";
+import { DeleteAccountPage } from "./DeleteAccountPage";
 
 interface Props {
   config: ConfigurationInterface;
@@ -407,6 +408,9 @@ export const MePage = ({ config }: Props) => {
   const peopleWords = { one: Locale.label("mobile.community.peopleCountOne"), many: Locale.label("mobile.community.peopleCount") };
   const lastName = serverPerson?.name?.last || context?.person?.name?.last || context?.user?.lastName;
 
+  // Delete my account (Figma 95:245): its own view of Me, so Keep my account comes straight back here.
+  if (view === "deleteAccount") return <DeleteAccountPage backHref={pathname || "/mobile/me"} />;
+
   // My household: the people I share a household with, each opening their page, and the way to change it.
   if (view === "household") {
     return (
@@ -548,6 +552,10 @@ export const MePage = ({ config }: Props) => {
         <ListRow href="/mobile/profileEdit" data-testid="me-shortcut-profileEdit" label={Locale.label("mobile.me.personalDetails")} chevron />
         {showGiving && canGiveOnline && <ListRow href="/mobile/donate?view=manage" data-testid="me-row-waysToPay" label={Locale.label("mobile.me.waysToPay")} chevron />}
         <ListRow href="/mobile/community" data-testid="me-row-directory" label={Locale.label("mobile.screenTitles.directory")} chevron />
+      </ListCard>
+
+      <ListCard data-testid="me-delete-rows">
+        <ListRow onClick={() => setView("deleteAccount")} data-testid="me-row-delete-account" label={<Box component="span" sx={{ color: tc.error }}>{Locale.label("mobile.me.deleteAccount")}</Box>} chevron />
       </ListCard>
 
       {/* Plain anchor, not a client Link: sign-out should reload and drop every kept-alive screen. */}

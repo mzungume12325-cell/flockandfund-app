@@ -1,7 +1,11 @@
 "use client";
 
-import React, { Suspense, useContext, useEffect, useState } from "react";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Icon, IconButton, MenuItem, Select, Skeleton, TextField, Typography } from "@mui/material";
+// Flock & Fund: My sign-ups, built from the Figma design (my sign-ups 92:221, none yet 92:326): a card for each sign-up
+// coming up with what is owed, the questions still to answer, Change and Cancel sign-up; past ones as rows below.
+// What it asks of the server is what the stock screen asked (scripts/fixtures/member-rest-stock-requests.json).
+import React, { Suspense, useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Box, Button, Icon, IconButton, MenuItem, Select, Skeleton, TextField, Typography } from "@mui/material";
 import { ApiHelper, DateHelper, Locale, UserHelper } from "@churchapps/apphelper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormSubmissionEdit } from "@churchapps/apphelper/forms";
@@ -9,9 +13,13 @@ import type { FormSubmissionInterface, RegistrationInterface } from "@churchapps
 import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
-import { BackVerb, PageHead, Plate, PlateSection, QuietEmpty, Row, Sheet, StatusBadge, TextLink, useSliceView, type BadgeTone } from "../kit";
+import { BackVerb, PageHead, QuietEmpty, Sheet, useSliceView } from "../kit";
+import { ListCard, ListRow, ListSection, Notice, cardSx, headSx, screenSx } from "../ListCard";
+import { CALENDAR_ROUTE } from "../MobileAppBar";
 import { apiPut, formatMoney, type RegType, type RegSelection, type RegistrationEvent, type RegistrationResult } from "@/components/registration/useEventRegistration";
 import { RegistrationPaymentForm } from "@/components/registration/RegistrationPaymentForm";
+import { balanceDue, needsAnswers, signUpState, splitSignUps, type SignUpState } from "../../helpers/memberRest";
+import { dotLine } from "../../helpers/memberMe";
 
 interface Props {
   config: ConfigurationInterface;
@@ -19,7 +27,7 @@ interface Props {
 
 const tc = mobileTheme.colors;
 const num = (v: number | string | null | undefined): number => (v == null || isNaN(Number(v)) ? 0 : Number(v));
-const balanceOf = (reg: RegistrationInterface) => Math.round((num(reg.totalAmount) - num(reg.amountPaid)) * 100) / 100;
+const PAST_TEASERS = 3;
 
 // The edit sheet reads only the member names/types and selection quantities of the full registration.
 interface EditableRegistration {
@@ -27,14 +35,26 @@ interface EditableRegistration {
   selectionChoices?: { selectionId: string; quantity?: number }[];
 }
 
-const statusBadge = (status?: string): [BadgeTone, string] => {
-  switch (status) {
-    case "pending": return ["warn", Locale.label("mobile.registrations.statusPending")];
-    case "waitlisted": return ["pri", Locale.label("mobile.registrations.statusWaitlisted")];
-    case "cancelled": return ["bad", Locale.label("mobile.registrations.statusCancelled")];
-    default: return ["ok", Locale.label("mobile.registrations.statusRegistered")];
-  }
+const STATE_WORDS: Record<SignUpState, [string, "ok" | "warn" | "neu" | "bad"]> = {
+  balance: ["registration.mine.balanceLabel", "warn"],
+  registered: ["mobile.registrations.stateSignedUp", "ok"],
+  pending: ["mobile.registrations.statePending", "neu"],
+  waitlisted: ["mobile.registrations.stateWaitlisted", "neu"],
+  cancelled: ["mobile.registrations.statusCancelled", "bad"]
 };
+
+/** Figma "Badge": a small rounded word on a tint. */
+const StateBadge = ({ state }: { state: SignUpState }) => {
+  const [key, tone] = STATE_WORDS[state];
+  const colors = { ok: [tc.successBg, tc.success], warn: [tc.goldBg, tc.goldText], neu: [tc.neutralBg, tc.textSecondary], bad: [tc.errorBg, tc.error] }[tone];
+  return (
+    <Box component="span" data-testid="signup-state" data-state={state} sx={{ flex: "none", display: "inline-flex", alignItems: "center", height: 20, px: "8px", borderRadius: "999px", bgcolor: colors[0], color: colors[1], fontSize: 12, lineHeight: "16px", fontWeight: 600, whiteSpace: "nowrap" }}>
+      {Locale.label(key)}
+    </Box>
+  );
+};
+
+const linkButtonSx = { minHeight: 44, px: "12px", fontSize: 15, fontWeight: 600 } as const;
 
 const RegistrationsPageInner = ({ config: _config }: Props) => {
   const context = useContext(UserContext);
@@ -42,13 +62,15 @@ const RegistrationsPageInner = ({ config: _config }: Props) => {
   const churchId = _config?.church?.id || "";
   const queryClient = useQueryClient();
   const [view] = useSliceView();
-  const [cancelId, setCancelId] = useState<string | null>(null);
+  const [cancelReg, setCancelReg] = useState<RegistrationInterface | null>(null);
   const [cancelError, setCancelError] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const cancelBusy = useRef(false);
   const [payReg, setPayReg] = useState<RegistrationInterface | null>(null);
   const [editReg, setEditReg] = useState<RegistrationInterface | null>(null);
   const [answerReg, setAnswerReg] = useState<RegistrationInterface | null>(null);
 
-  const { data: registrations = null } = useQuery<RegistrationInterface[]>({
+  const { data: registrations = null, isError, refetch: retry } = useQuery<RegistrationInterface[]>({
     queryKey: ["registrations", personId],
     queryFn: async () => {
       const data = await ApiHelper.get("/registrations/person/" + personId, "ContentApi");
@@ -61,113 +83,149 @@ const RegistrationsPageInner = ({ config: _config }: Props) => {
 
   const refetch = () => queryClient.invalidateQueries({ queryKey: ["registrations", personId] });
 
+  const closeCancel = () => { if (cancelBusy.current) return; setCancelReg(null); setCancelError(""); };
   const handleCancel = async () => {
-    if (!cancelId) return;
+    if (!cancelReg?.id || cancelBusy.current) return;
+    cancelBusy.current = true;
+    setCancelling(true);
     setCancelError("");
     try {
-      await ApiHelper.post("/registrations/" + cancelId + "/cancel", {}, "ContentApi");
-      setCancelId(null);
+      await ApiHelper.post("/registrations/" + cancelReg.id + "/cancel", {}, "ContentApi");
+      cancelBusy.current = false;
+      setCancelReg(null);
       refetch();
     } catch {
       setCancelError(Locale.label("mobile.screens.unableToSaveChanges"));
+    } finally {
+      cancelBusy.current = false;
+      setCancelling(false);
     }
   };
 
-  const renderItem = (reg: RegistrationInterface) => {
-    const isCancelled = reg.status === "cancelled";
-    const eventStart = reg.event?.start;
-    const eventTitle = reg.event?.title || Locale.label("mobile.group.event");
+  const currencyOf = (reg: RegistrationInterface) => (reg.event as RegistrationEvent | undefined)?.currency;
+  const money = (reg: RegistrationInterface, n: number) => formatMoney(n, currencyOf(reg));
+  const whenLine = (reg: RegistrationInterface) => {
+    const start = reg.event?.start ? new Date(reg.event.start) : null;
+    const day = start ? start.toLocaleDateString(DateHelper.locale, { weekday: "short", month: "short", day: "numeric" }) : "";
+    const time = start ? start.toLocaleTimeString(DateHelper.locale, { hour: "numeric", minute: "2-digit" }) : "";
+    const names = (reg.members || []).map((m) => [m.firstName, m.lastName].filter(Boolean).join(" ")).filter(Boolean).join(", ");
+    return dotLine([day, time, names]);
+  };
+
+  // Figma "Sign-up" card: name, when and who, the state; then what is owed, the questions, Change and Cancel sign-up.
+  const signUpCard = (reg: RegistrationInterface) => {
+    const state = signUpState(reg);
+    const isCancelled = state === "cancelled";
     const total = num(reg.totalAmount);
     const paid = num(reg.amountPaid);
-    const balance = balanceOf(reg);
-    const hasBalance = !isCancelled && reg.status !== "waitlisted" && balance > 0;
-    const names = (reg.members || []).map((m) => [m.firstName, m.lastName].filter(Boolean).join(" ")).filter(Boolean).join(", ");
-    const subtitle = [eventStart ? DateHelper.prettyDateTime(new Date(eventStart)) : "", names].filter(Boolean).join(" · ");
-    // Staff-added people and older signups have no answers yet for the event's form.
-    const needsAnswers = !isCancelled && !!reg.event?.formId && !reg.formSubmissionId;
-    const [tone, label]: [BadgeTone, string] = hasBalance ? ["warn", Locale.label("registration.mine.balanceLabel")] : statusBadge(reg.status);
-
+    const balance = balanceDue(reg);
+    const owes = state === "balance";
+    const answers = needsAnswers(reg);
+    const canCancel = !isCancelled && (reg.event as RegistrationEvent | undefined)?.allowSelfCancel !== false;
+    const title = reg.event?.title || Locale.label("mobile.group.event");
     return (
-      <Box key={reg.id} className="reg-item" sx={{ py: "6px" }}>
-        <Row title={eventTitle} subtitle={subtitle || undefined} trailing={<StatusBadge tone={tone} dot={tone === "ok"}>{label}</StatusBadge>} />
-        {!isCancelled && (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: "12px", pb: "10px" }}>
-            {hasBalance && (
-              <>
-                <Typography sx={{ fontSize: 15, color: tc.text }}>
-                  {Locale.label("mobile.registrations.balanceOf").replace("{}", formatMoney(balance)).replace("{}", formatMoney(total))}
-                </Typography>
-                <Box><Button size="small" variant="contained" onClick={() => setPayReg(reg)}>{Locale.label("registration.mine.completePayment")}</Button></Box>
-              </>
-            )}
-            {!hasBalance && total > 0 && (
-              <Typography sx={{ fontSize: 13.5, color: tc.textSecondary }}>{`${Locale.label("registration.payment.total")}: ${formatMoney(paid)} / ${formatMoney(total)}`}</Typography>
-            )}
-            {needsAnswers && (
-              <Box><Button size="small" variant={hasBalance ? "outlined" : "contained"} onClick={() => setAnswerReg(reg)} data-testid={`answer-questions-${reg.id}`}>{Locale.label("registration.mine.answerQuestions")}</Button></Box>
-            )}
-            <Box sx={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-              <TextLink onClick={() => setEditReg(reg)}>{Locale.label("registration.mine.edit")}</TextLink>
-              {(reg.event as RegistrationEvent | undefined)?.allowSelfCancel !== false && (
-                <TextLink danger onClick={() => setCancelId(reg.id || null)}>{Locale.label("registration.mine.cancel")}</TextLink>
-              )}
-            </Box>
+      <Box key={reg.id} component="article" data-testid="signup-card" data-id={reg.id} aria-label={title} sx={{ ...cardSx, overflow: "hidden", display: "flex", flexDirection: "column", opacity: isCancelled ? 0.75 : 1 }}>
+        <Box sx={{ display: "flex", alignItems: "flex-start", gap: "8px", p: "12px 12px 8px" }}>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Typography component="h3" sx={{ fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.text, overflowWrap: "anywhere", m: 0 }}>{title}</Typography>
+            <Typography sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary, overflowWrap: "anywhere" }}>{whenLine(reg)}</Typography>
+          </Box>
+          <StateBadge state={state} />
+        </Box>
+        {owes && (
+          <Box data-testid="signup-balance" sx={{ mx: "12px", p: "12px", borderRadius: "12px", bgcolor: tc.goldBg, display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Typography sx={{ fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.text }}>{Locale.label("mobile.registrations.stillToPay").replace("{}", money(reg, balance))}</Typography>
+            <Typography sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>{Locale.label("mobile.registrations.paidOf").replace("{}", money(reg, paid)).replace("{}", money(reg, total))}</Typography>
           </Box>
         )}
+        {!owes && !isCancelled && total > 0 && (
+          <Typography sx={{ px: "12px", fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>{Locale.label("mobile.registrations.paidAll").replace("{}", money(reg, total))}</Typography>
+        )}
+        {(state === "waitlisted" || state === "pending") && (
+          <Typography sx={{ px: "12px", fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>{Locale.label(state === "waitlisted" ? "mobile.registrations.waitlistNote" : "mobile.registrations.pendingNote")}</Typography>
+        )}
+        {(owes || answers) && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px", p: "12px 12px 4px" }}>
+            {owes && <Button variant="contained" onClick={() => setPayReg(reg)} data-testid={`pay-${reg.id}`}>{Locale.label("mobile.registrations.payAmount").replace("{}", money(reg, balance))}</Button>}
+            {answers && <Button variant={owes ? "outlined" : "contained"} onClick={() => setAnswerReg(reg)} data-testid={`answer-questions-${reg.id}`}>{Locale.label("registration.mine.answerQuestions")}</Button>}
+          </Box>
+        )}
+        {!isCancelled && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "4px", px: "4px", mt: "8px", borderTop: `1px solid ${tc.border}` }}>
+            <Button variant="text" onClick={() => setEditReg(reg)} data-testid={`edit-${reg.id}`} sx={{ ...linkButtonSx, color: tc.primary }}>{Locale.label("mobile.registrations.change")}</Button>
+            {canCancel && <Button variant="text" onClick={() => setCancelReg(reg)} data-testid={`cancel-${reg.id}`} sx={{ ...linkButtonSx, color: tc.error }}>{Locale.label("mobile.registrations.cancelSignUp")}</Button>}
+          </Box>
+        )}
+        {isCancelled && <Box sx={{ height: "4px" }} />}
       </Box>
     );
   };
 
-  const list = (items: RegistrationInterface[]) => (
-    <Box sx={{ "& > .reg-item + .reg-item": { borderTop: `1px solid ${tc.border}` } }}>{items.map(renderItem)}</Box>
+  // A past sign-up with nothing left to do is a row; one with money owed or questions keeps its card.
+  const stillToDo = (reg: RegistrationInterface) => signUpState(reg) === "balance" || needsAnswers(reg);
+  const pastRow = (reg: RegistrationInterface) => {
+    const start = reg.event?.start ? new Date(reg.event.start) : null;
+    const state = signUpState(reg);
+    const total = num(reg.totalAmount);
+    const line = dotLine([
+      start ? start.toLocaleDateString(DateHelper.locale, { weekday: "short", month: "short", day: "numeric" }) : "",
+      state === "cancelled" ? Locale.label("mobile.registrations.statusCancelled") : total > 0 ? Locale.label("mobile.registrations.paidAll").replace("{}", money(reg, total)) : ""
+    ]);
+    return <ListRow key={reg.id} data-testid="signup-past-row" label={reg.event?.title || Locale.label("mobile.group.event")} line={line || " "} />;
+  };
+  const pastList = (items: RegistrationInterface[], more?: React.ReactNode) => (
+    <>
+      {items.filter(stillToDo).map(signUpCard)}
+      {(more || items.some((r) => !stillToDo(r))) && <ListCard>{items.filter((r) => !stillToDo(r)).map(pastRow)}{more}</ListCard>}
+    </>
   );
 
-  const now = Date.now();
-  const isPast = (reg: RegistrationInterface) => {
-    const start = reg.event?.start;
-    return !!start && new Date(start).getTime() < now;
-  };
-  const byCancelledLast = (a: RegistrationInterface, b: RegistrationInterface) => (a.status === "cancelled" ? 1 : 0) - (b.status === "cancelled" ? 1 : 0);
-  const upcoming = registrations ? registrations.filter((r) => !isPast(r)).sort(byCancelledLast) : null;
-  const past = registrations ? registrations.filter(isPast).sort(byCancelledLast) : [];
+  const { upcoming, past } = splitSignUps(registrations || []);
 
-  const dialogs = (
+  const sheets = (
     <>
-      <Dialog open={!!cancelId} onClose={() => { setCancelId(null); setCancelError(""); }}>
-        <DialogTitle>{Locale.label("mobile.screens.cancelRegistration")}</DialogTitle>
-        <DialogContent>
-          {cancelError && <Alert severity="error" sx={{ mb: 2 }}>{cancelError}</Alert>}
-          <DialogContentText>{Locale.label("registration.mine.cancelConfirm")}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button variant="outlined" onClick={() => { setCancelId(null); setCancelError(""); }}>{Locale.label("mobile.screens.keep")}</Button>
-          <Button onClick={handleCancel} variant="contained" color="error">{Locale.label("registration.mine.cancel")}</Button>
-        </DialogActions>
-      </Dialog>
+      <Sheet
+        open={!!cancelReg}
+        onClose={closeCancel}
+        title={Locale.label("mobile.registrations.cancelTitle")}
+        actions={(
+          <>
+            <Button variant="outlined" onClick={closeCancel} disabled={cancelling}>{Locale.label("mobile.registrations.keepIt")}</Button>
+            <Button variant="contained" color="error" onClick={handleCancel} disabled={cancelling} data-testid="cancel-yes">{Locale.label("mobile.registrations.cancelSignUp")}</Button>
+          </>
+        )}
+      >
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.text }}>{Locale.label("mobile.registrations.cancelBody").replace("{}", cancelReg?.event?.title || Locale.label("mobile.group.event"))}</Typography>
+          {cancelError && <Notice tone="error" testId="cancel-error">{cancelError}</Notice>}
+        </Box>
+      </Sheet>
 
       <Sheet open={!!payReg} onClose={() => setPayReg(null)} title={Locale.label("registration.mine.completePayment")}>
         {payReg && (
-          <RegistrationPaymentForm
-            churchId={churchId}
-            personId={personId}
-            personEmail={context?.person?.contactInfo?.email}
-            personName={context?.person?.name?.display}
-            amount={balanceOf(payReg)}
-            currency={(payReg.event as RegistrationEvent | undefined)?.currency}
-            summaryLines={[{ label: Locale.label("registration.mine.balanceLabel"), amount: balanceOf(payReg) }]}
-            subtotal={balanceOf(payReg)}
-            discountAmount={0}
-            couponCode=""
-            setCouponCode={() => { /* n/a */ }}
-            appliedCoupon={null}
-            couponError=""
-            applyCoupon={() => { /* n/a */ }}
-            removeCoupon={() => { /* n/a */ }}
-            hideCoupon
-            onPay={(p) => ApiHelper.post("/registrations/" + payReg.id + "/pay", p, "ContentApi")}
-            onFinalized={() => { setPayReg(null); refetch(); }}
-            onBack={() => setPayReg(null)}
-          />
+          <Box data-testid="pay-sheet">
+            <RegistrationPaymentForm
+              churchId={churchId}
+              personId={personId}
+              personEmail={context?.person?.contactInfo?.email}
+              personName={context?.person?.name?.display}
+              amount={balanceDue(payReg)}
+              currency={currencyOf(payReg)}
+              summaryLines={[{ label: Locale.label("registration.mine.balanceLabel"), amount: balanceDue(payReg) }]}
+              subtotal={balanceDue(payReg)}
+              discountAmount={0}
+              couponCode=""
+              setCouponCode={() => { /* n/a */ }}
+              appliedCoupon={null}
+              couponError=""
+              applyCoupon={() => { /* n/a */ }}
+              removeCoupon={() => { /* n/a */ }}
+              hideCoupon
+              onPay={(p) => ApiHelper.post("/registrations/" + payReg.id + "/pay", p, "ContentApi")}
+              onFinalized={() => { setPayReg(null); refetch(); }}
+              onBack={() => setPayReg(null)}
+            />
+          </Box>
         )}
       </Sheet>
 
@@ -192,47 +250,69 @@ const RegistrationsPageInner = ({ config: _config }: Props) => {
     </>
   );
 
+  const lede = Locale.label("mobile.registrations.lede");
+
   if (view === "past") {
     return (
-      <Box>
-        <BackVerb label={Locale.label("mobile.registrations.backToRegistrations")} href="/mobile/registrations" />
-        <PageHead title={Locale.label("mobile.screens.tabPast")} />
-        <Plate>
-          <PlateSection>
-            {past.length === 0 ? <QuietEmpty>{Locale.label("mobile.registrations.noPast")}</QuietEmpty> : list(past)}
-          </PlateSection>
-        </Plate>
-        {dialogs}
+      <Box data-testid="signups-past" sx={screenSx}>
+        <Box>
+          <BackVerb label={Locale.label("mobile.registrations.backToSignUps")} href="/mobile/registrations" />
+          <PageHead title={Locale.label("mobile.registrations.pastTitle")} sx={headSx} />
+        </Box>
+        {past.length === 0
+          ? <Box sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.registrations.noPast")}</QuietEmpty></Box>
+          : pastList(past)}
+        {sheets}
       </Box>
     );
   }
 
+  const loading = registrations === null && !isError;
+  const failed = registrations === null && isError;
+  const none = registrations !== null && registrations.length === 0;
+
   return (
-    <Box>
-      <PageHead title={Locale.label("mobile.screenTitles.registrations")} lede={Locale.label("mobile.registrations.lede")} />
-      <Plate>
-        <PlateSection title={Locale.label("mobile.screens.tabUpcoming")}>
-          {upcoming === null && [0, 1].map((i) => (
-            <Box key={i} sx={{ py: "8px" }}>
-              <Skeleton variant="text" width="60%" height={22} />
-              <Skeleton variant="text" width="40%" height={16} />
+    <Box data-testid="signups-screen" sx={screenSx}>
+      <PageHead title={Locale.label("mobile.me.mySignUps")} lede={lede} sx={headSx} />
+
+      {loading && (
+        <Box data-testid="signups-loading" sx={{ ...cardSx, p: "12px" }}>
+          {[0, 1].map((i) => <Box key={i} sx={{ py: "6px" }}><Skeleton variant="text" width="60%" height={22} /><Skeleton variant="text" width="40%" height={16} /></Box>)}
+        </Box>
+      )}
+      {failed && (
+        <Box data-testid="signups-load-error" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
+          <Notice tone="error">{Locale.label("mobile.registrations.loadError")}</Notice>
+          <Button variant="outlined" onClick={() => retry()} data-testid="signups-retry">{Locale.label("mobile.sermons.tryAgain")}</Button>
+        </Box>
+      )}
+      {none && (
+        <Box data-testid="signups-empty" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+          <Typography component="h2" sx={{ fontSize: 16, lineHeight: "24px", fontWeight: 600, color: tc.text, m: 0 }}>{Locale.label("mobile.registrations.emptyTitle")}</Typography>
+          <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.textSecondary }}>{Locale.label("mobile.registrations.emptyBody")}</Typography>
+          <Button variant="outlined" component={Link} href={CALENDAR_ROUTE} data-testid="signups-see-events">{Locale.label("mobile.registrations.seeEvents")}</Button>
+        </Box>
+      )}
+
+      {registrations !== null && registrations.length > 0 && (
+        <ListSection title={Locale.label("mobile.me.comingUp")} testId="signups-upcoming">
+          {upcoming.length === 0
+            ? <Box sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+              <QuietEmpty>{Locale.label("mobile.registrations.noUpcoming")}</QuietEmpty>
+              <Button variant="outlined" component={Link} href={CALENDAR_ROUTE}>{Locale.label("mobile.registrations.seeEvents")}</Button>
             </Box>
-          ))}
-          {upcoming !== null && upcoming.length === 0 && (
-            <QuietEmpty>{registrations?.length ? Locale.label("mobile.registrations.noUpcoming") : Locale.label("registration.mine.emptyBody")}</QuietEmpty>
-          )}
-          {upcoming !== null && upcoming.length > 0 && list(upcoming)}
-        </PlateSection>
-        {past.length > 0 && (
-          <PlateSection
-            title={Locale.label("mobile.screens.tabPast")}
-            action={past.length > 3 && <TextLink href="/mobile/registrations?view=past">{Locale.label("mobile.registrations.allPast")}</TextLink>}
-          >
-            {list(past.slice(0, 3))}
-          </PlateSection>
-        )}
-      </Plate>
-      {dialogs}
+            : upcoming.map(signUpCard)}
+        </ListSection>
+      )}
+
+      {past.length > 0 && (
+        <ListSection title={Locale.label("mobile.screens.tabPast")} testId="signups-past-section">
+          {pastList(past.slice(0, PAST_TEASERS), past.length > PAST_TEASERS
+            ? <ListRow href="/mobile/registrations?view=past" data-testid="signups-all-past" label={Locale.label("mobile.registrations.allPastSignUps")} value={String(past.length)} chevron />
+            : undefined)}
+        </ListSection>
+      )}
+      {sheets}
     </Box>
   );
 };
@@ -308,7 +388,7 @@ const EditRegistrationDialog = ({ registration, churchId, onClose, onSaved }: Ed
     <Sheet
       open
       onClose={onClose}
-      title={Locale.label("registration.mine.editTitle")}
+      title={Locale.label("mobile.registrations.editTitle")}
       actions={(
         <>
           <Button variant="outlined" onClick={onClose}>{Locale.label("registration.back")}</Button>
@@ -317,7 +397,7 @@ const EditRegistrationDialog = ({ registration, churchId, onClose, onSaved }: Ed
       )}
     >
       <>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <Box sx={{ mb: 2 }}><Notice tone="error">{error}</Notice></Box>}
         {members.map((m, i) => (
           <Box key={i} sx={{ mb: 1.5 }}>
             <Box sx={{ display: "flex", gap: 1 }}>
@@ -343,9 +423,9 @@ const EditRegistrationDialog = ({ registration, churchId, onClose, onSaved }: Ed
                 <Box key={s.id} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
                   <Typography variant="body2">{s.name}{s.price != null && s.price > 0 ? ` (${formatMoney(s.price)})` : ""}</Typography>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <IconButton size="small" data-testid={`edit-sel-dec-${s.id}`} disabled={q <= 0} onClick={() => setQty({ ...qty, [s.id]: Math.max(0, q - 1) })}><Icon>remove</Icon></IconButton>
+                    <IconButton sx={{ width: 44, height: 44 }} data-testid={`edit-sel-dec-${s.id}`} disabled={q <= 0} onClick={() => setQty({ ...qty, [s.id]: Math.max(0, q - 1) })}><Icon>remove</Icon></IconButton>
                     <Typography data-testid={`edit-sel-qty-${s.id}`}>{q}</Typography>
-                    <IconButton size="small" data-testid={`edit-sel-add-${s.id}`} disabled={q >= max} onClick={() => setQty({ ...qty, [s.id]: q + 1 })}><Icon>add</Icon></IconButton>
+                    <IconButton sx={{ width: 44, height: 44 }} data-testid={`edit-sel-add-${s.id}`} disabled={q >= max} onClick={() => setQty({ ...qty, [s.id]: q + 1 })}><Icon>add</Icon></IconButton>
                   </Box>
                 </Box>
               );
@@ -395,7 +475,7 @@ const AnswerQuestionsSheet = ({ registration, churchId, personId, onClose, onSav
   return (
     <Sheet open onClose={onClose} title={registration.event?.title || Locale.label("registration.questions")}>
       <>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <Box sx={{ mb: 2 }}><Notice tone="error">{error}</Notice></Box>}
         {available === null && <Skeleton variant="rectangular" height={120} />}
         {available === false && <QuietEmpty>{Locale.label("registration.mine.questionsUnavailable")}</QuietEmpty>}
         {available && (
