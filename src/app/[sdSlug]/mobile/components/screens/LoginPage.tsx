@@ -26,7 +26,13 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 30;
 
-type Mode = "login" | "register" | "forgot" | "emailCode" | "verify" | "setPassword" | "mfa";
+type Mode = "login" | "register" | "forgot" | "emailCode" | "verify" | "setPassword" | "mfa" | "phone" | "phonePick";
+
+// Shows a phone number as typed back to the person: (618) •••-0142.
+const maskPhone = (raw: string) => {
+  const d = raw.replace(/\D/g, "").replace(/^1(\d{10})$/, "$1");
+  return d.length === 10 ? `(${d.slice(0, 3)}) •••-${d.slice(6)}` : raw;
+};
 
 interface CheckEmailResponseInterface {
   exists: boolean;
@@ -72,6 +78,7 @@ export const MobileLoginScreen = ({ config }: Props) => {
     const action = searchParams?.get("action");
     if (action === "register") return "register";
     if (action === "forgot") return "forgot";
+    if (searchParams?.get("by") === "phone") return "phone";
     return "login";
   })();
 
@@ -96,7 +103,14 @@ export const MobileLoginScreen = ({ config }: Props) => {
   const [codeDigits, setCodeDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [resendCooldown, setResendCooldown] = useState(0);
   // The verify screen serves both a password-reset code and a sign-in code; they post to different endpoints.
-  const [codePurpose, setCodePurpose] = useState<"reset" | "login">("reset");
+  const [codePurpose, setCodePurpose] = useState<"reset" | "login" | "phone">("reset");
+  // Sign in by text: the number typed, the sealed token the server gave back, and the people on a shared phone.
+  const [phone, setPhone] = useState("");
+  const [phoneToken, setPhoneToken] = useState("");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phonePeople, setPhonePeople] = useState<{ id: string; name: string }[]>([]);
+  const [phoneAvailable, setPhoneAvailable] = useState(false);
+  const phoneChurchId = config?.church?.id || churchId || "";
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const [authGuid, setAuthGuid] = useState("");
@@ -124,6 +138,13 @@ export const MobileLoginScreen = ({ config }: Props) => {
   const showInfo = (msg: string) => setSnack({ open: true, msg, severity: "info" });
 
   const churchName = config?.church?.name || "";
+
+  useEffect(() => {
+    if (!phoneChurchId) return;
+    ApiHelper.getAnonymous("/users/phoneSignIn?churchId=" + encodeURIComponent(phoneChurchId), "MembershipApi")
+      .then((r: { available?: boolean }) => setPhoneAvailable(!!r?.available))
+      .catch(() => setPhoneAvailable(false));
+  }, [phoneChurchId]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -201,10 +222,16 @@ export const MobileLoginScreen = ({ config }: Props) => {
     return true;
   };
 
-  const loginApiCall = async (payload: { email: string; password: string } | { jwt: string } | { authGuid: string } | { mfaToken: string; mfaCode: string } | { email: string; code: string; appName: string }, path = "/users/login") => {
+  const loginApiCall = async (payload: { email: string; password: string } | { jwt: string } | { authGuid: string } | { mfaToken: string; mfaCode: string } | { email: string; code: string; appName: string } | { phoneToken: string; code: string; appName: string; personId?: string }, path = "/users/login") => {
     setLoading(true);
     try {
-      const data: LoginResponseInterface = await ApiHelper.postAnonymous(path, payload, "MembershipApi");
+      const data: LoginResponseInterface & { choosePerson?: { id: string; name: string }[] } = await ApiHelper.postAnonymous(path, payload, "MembershipApi");
+      if (data?.choosePerson?.length && "phoneToken" in payload) {
+        setPhoneCode(payload.code);
+        setPhonePeople(data.choosePerson);
+        setMode("phonePick");
+        return true;
+      }
       if (data?.mfaRequired) {
         setMfaToken(data.mfaToken || "");
         setMfaCode("");
@@ -294,7 +321,27 @@ export const MobileLoginScreen = ({ config }: Props) => {
     }
   };
 
-  const goToVerify = (purpose: "reset" | "login" = "reset") => {
+  const requestPhoneCode = async (): Promise<boolean> => {
+    const resp: { texted?: boolean; phoneToken?: string; errors?: string[] } = await ApiHelper.postAnonymous("/users/requestPhoneCode", { churchId: phoneChurchId, phone }, "MembershipApi");
+    if (!resp?.phoneToken) { showError(resp?.errors?.[0] || Locale.label("mobile.login.errGeneric")); return false; }
+    setPhoneToken(resp.phoneToken);
+    return true;
+  };
+
+  const handlePhoneSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (phone.replace(/\D/g, "").length < 10) { showError(Locale.label("mobile.login.errValidPhone")); return; }
+    setLoading(true);
+    try {
+      if (await requestPhoneCode()) goToVerify("phone");
+    } catch (e) {
+      showError((e as Error | undefined)?.message || Locale.label("mobile.login.errGeneric"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goToVerify = (purpose: "reset" | "login" | "phone" = "reset") => {
     setCodePurpose(purpose);
     setCodeDigits(Array(CODE_LENGTH).fill(""));
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
@@ -352,6 +399,13 @@ export const MobileLoginScreen = ({ config }: Props) => {
   const submitCode = async (codeOverride?: string) => {
     const code = codeOverride ?? codeDigits.join("");
     if (code.length !== CODE_LENGTH) { showError(Locale.label("mobile.login.errEnterCode")); return; }
+    if (codePurpose === "phone") {
+      if (!(await loginApiCall({ phoneToken, code, appName: "B1" }, "/users/loginWithPhoneCode"))) {
+        setCodeDigits(Array(CODE_LENGTH).fill(""));
+        codeRefs.current[0]?.focus();
+      }
+      return;
+    }
     if (codePurpose === "login") {
       if (!(await loginApiCall({ email, code, appName: "B1" }, "/users/loginWithCode"))) {
         setCodeDigits(Array(CODE_LENGTH).fill(""));
@@ -389,7 +443,7 @@ export const MobileLoginScreen = ({ config }: Props) => {
     setLoading(true);
     setCodeDigits(Array(CODE_LENGTH).fill(""));
     try {
-      if (codePurpose === "login") await ApiHelper.postAnonymous("/users/requestLoginCode", { email }, "MembershipApi");
+      if (codePurpose === "phone") { if (!(await requestPhoneCode())) return; } else if (codePurpose === "login") await ApiHelper.postAnonymous("/users/requestLoginCode", { email }, "MembershipApi");
       else await ApiHelper.postAnonymous("/users/forgot", { userEmail: email }, "MembershipApi");
       showInfo(Locale.label("mobile.login.infoCodeResent"));
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
@@ -445,7 +499,9 @@ export const MobileLoginScreen = ({ config }: Props) => {
     if (mode === "register") return churchName ? Locale.label("mobile.login.titleJoin").replace("{}", churchName) : Locale.label("mobile.login.titleCreateAccount");
     if (mode === "forgot") return Locale.label("mobile.login.titleResetPassword");
     if (mode === "emailCode") return Locale.label("mobile.login.titleEmailCode");
-    if (mode === "verify") return Locale.label("mobile.login.titleVerify");
+    if (mode === "phone") return Locale.label("mobile.login.titlePhone");
+    if (mode === "phonePick") return Locale.label("mobile.login.titlePhonePick");
+    if (mode === "verify") return Locale.label(codePurpose === "phone" ? "mobile.login.titlePhoneCode" : "mobile.login.titleVerify");
     if (mode === "mfa") return Locale.label("mobile.login.titleMfa");
     if (mode === "setPassword") return setPasswordFirstName ? Locale.label("mobile.login.titleWelcome").replace("{}", setPasswordFirstName) : Locale.label("mobile.login.titleSetPassword");
     return churchName ? Locale.label("mobile.login.signInTo").replace("{}", churchName) : Locale.label("mobile.screenTitles.signIn");
@@ -455,6 +511,9 @@ export const MobileLoginScreen = ({ config }: Props) => {
     if (mode === "register") return churchName ? Locale.label("mobile.login.ledeRegisterFor").replace("{}", churchName) : Locale.label("mobile.login.ledeRegister");
     if (mode === "forgot") return Locale.label("mobile.login.ledeForgot");
     if (mode === "emailCode") return Locale.label("mobile.login.ledeEmailCode");
+    if (mode === "phone") return Locale.label("mobile.login.ledePhone");
+    if (mode === "phonePick") return Locale.label("mobile.login.ledePhonePick").replace("{}", churchName || Locale.label("mobile.login.yourChurch"));
+    if (mode === "verify" && codePurpose === "phone") return Locale.label("mobile.login.ledePhoneCode").replace("{}", maskPhone(phone));
     if (mode === "verify") return Locale.label("mobile.login.ledeVerify").replace("{}", email);
     if (mode === "setPassword") return Locale.label("mobile.login.ledeSetPassword");
     if (mode === "mfa") return Locale.label("mobile.login.ledeMfa");
@@ -509,6 +568,11 @@ export const MobileLoginScreen = ({ config }: Props) => {
       <Button type="submit" variant="contained" fullWidth disabled={loading} size="large">
         {loading ? spinner : Locale.label("mobile.login.signIn")}
       </Button>
+      {phoneAvailable && (
+        <Button variant="outlined" fullWidth size="large" disabled={loading} onClick={() => setMode("phone")} data-testid="text-me-a-code">
+          {Locale.label("mobile.login.textMeACode")}
+        </Button>
+      )}
       <Box sx={{ display: "flex", justifyContent: "center", gap: "16px", flexWrap: "wrap" }}>
         <TextLink onClick={() => setMode("emailCode")}>{Locale.label("mobile.login.emailCodeLink")}</TextLink>
         <TextLink onClick={() => setMode("forgot")}>{Locale.label("mobile.login.forgotPassword")}</TextLink>
@@ -561,6 +625,48 @@ export const MobileLoginScreen = ({ config }: Props) => {
     </Box>
   );
 
+  const renderPhone = () => (
+    <Box component="form" onSubmit={handlePhoneSubmit} sx={formSx}>
+      <TextField
+        label={Locale.label("mobile.login.phoneLabel")}
+        placeholder="(555) 555-0142"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        type="tel"
+        inputProps={{ inputMode: "tel", autoComplete: "tel", "data-testid": "phone-input" }}
+        autoFocus
+        fullWidth
+        disabled={loading}
+      />
+      <Button type="submit" variant="contained" fullWidth disabled={loading} size="large" data-testid="phone-send">
+        {loading ? spinner : Locale.label("mobile.login.textMeACodeShort")}
+      </Button>
+      <TextLink onClick={() => setMode("login")} sx={{ alignSelf: "center" }}>{Locale.label("mobile.login.useEmailInstead")}</TextLink>
+      <Typography sx={{ ...centered, fontSize: 12.5 }}>{Locale.label("mobile.login.textRates")}</Typography>
+    </Box>
+  );
+
+  const renderPhonePick = () => (
+    <Box sx={formSx}>
+      {phonePeople.map(p => (
+        <Button
+          key={p.id}
+          variant="outlined"
+          size="large"
+          fullWidth
+          disabled={loading}
+          onClick={() => loginApiCall({ phoneToken, code: phoneCode, appName: "B1", personId: p.id }, "/users/loginWithPhoneCode")}
+          endIcon={<Icon>chevron_right</Icon>}
+          sx={{ justifyContent: "space-between", color: tc.text, borderColor: tc.control, fontWeight: 600, textTransform: "none" }}
+          data-testid="phone-person"
+        >
+          {p.name}
+        </Button>
+      ))}
+      <TextLink onClick={() => { setPhonePeople([]); setMode("phone"); }} sx={{ alignSelf: "center" }}>{Locale.label("mobile.login.notYouOtherNumber")}</TextLink>
+    </Box>
+  );
+
   const renderVerify = () => (
     <Box component="form" onSubmit={e => { e.preventDefault(); submitCode(); }} sx={formSx}>
       <Box sx={{ display: "flex", gap: "8px", justifyContent: "center" }}>
@@ -605,13 +711,13 @@ export const MobileLoginScreen = ({ config }: Props) => {
         ))}
       </Box>
       <Button type="submit" variant="contained" fullWidth disabled={loading || codeDigits.some(d => d === "")} size="large">
-        {loading ? spinner : Locale.label("mobile.login.verifyCode")}
+        {loading ? spinner : Locale.label(codePurpose === "phone" ? "mobile.login.signIn" : "mobile.login.verifyCode")}
       </Button>
       <Box sx={{ display: "flex", justifyContent: "center", gap: "16px" }}>
         <TextLink onClick={resendCode} disabled={resendCooldown > 0 || loading}>
           {resendCooldown > 0 ? Locale.label("mobile.login.resendIn").replace("{}", String(resendCooldown)) : Locale.label("mobile.login.resendCode")}
         </TextLink>
-        <TextLink onClick={() => setMode("login")}>{Locale.label("mobile.login.backToSignIn")}</TextLink>
+        <TextLink onClick={() => setMode(codePurpose === "phone" ? "phone" : "login")}>{Locale.label(codePurpose === "phone" ? "mobile.login.useOtherNumber" : "mobile.login.backToSignIn")}</TextLink>
       </Box>
     </Box>
   );
@@ -676,6 +782,8 @@ export const MobileLoginScreen = ({ config }: Props) => {
           {mode === "verify" && renderVerify()}
           {mode === "setPassword" && renderSetPassword()}
           {mode === "mfa" && renderMfa()}
+          {mode === "phone" && renderPhone()}
+          {mode === "phonePick" && renderPhonePick()}
         </PlateSection>
         {mode === "login" && (
           <PlateSection>
