@@ -4,6 +4,8 @@ import React, { useCallback, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Box, Button, Skeleton, Typography, useMediaQuery } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
+import Link from "next/link";
 import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EventInterface, GroupInterface, GroupJoinRequestInterface } from "@churchapps/helpers";
@@ -133,17 +135,35 @@ export const GroupsPage = ({ config: _config }: Props) => {
 
   const renderGroupRows = (list: GroupInterface[]) => (
     <RowList>
-      {list.map((group) => (
-        <Row
-          key={group.id}
-          href={`/mobile/groups/${group.id}`}
-          onClick={() => { if (group.id) incrementViewCount(group.id); }}
-          leading={<PersonAvatar name={group.name} src={group.photoUrl || undefined} />}
-          title={group.name}
-          subtitle={groupSubtext(group)}
-          chevron
-        />
-      ))}
+      {list.map((group) => {
+        const g = group as GroupInterface & { discussionsEnabled?: boolean; announcementsEnabled?: boolean };
+        const canMessage = g.discussionsEnabled !== false || g.announcementsEnabled !== false;
+        // The message button sits beside the row, not inside it: one tap from the list to the group's messages.
+        return (
+          <Box key={group.id} className="group-row" sx={{ display: "flex", alignItems: "center", gap: "4px", "& + &": { borderTop: `1px solid ${tc.border}` } }}>
+            <Row
+              href={`/mobile/groups/${group.id}`}
+              onClick={() => { if (group.id) incrementViewCount(group.id); }}
+              leading={<PersonAvatar name={group.name} src={group.photoUrl || undefined} />}
+              title={group.name}
+              subtitle={groupSubtext(group)}
+              chevron={!canMessage}
+              sx={{ flex: 1, minWidth: 0, width: "auto" }}
+            />
+            {canMessage && (
+              <Box
+                component={Link}
+                href={`/mobile/groups/${group.id}?view=messages`}
+                data-testid="group-row-message"
+                aria-label={Locale.label("mobile.group.messageGroup").replace("{}", group.name || "")}
+                sx={{ width: 44, height: 44, flex: "none", borderRadius: "50%", bgcolor: tc.chip, color: tc.primary, display: "flex", alignItems: "center", justifyContent: "center", transition: "transform 140ms ease", "&:active": { transform: "scale(0.94)" }, "&:focus-visible": { outline: `2px solid ${tc.primary}`, outlineOffset: 2 } }}
+              >
+                <ChatBubbleOutlineIcon sx={{ fontSize: 20 }} />
+              </Box>
+            )}
+          </Box>
+        );
+      })}
     </RowList>
   );
 

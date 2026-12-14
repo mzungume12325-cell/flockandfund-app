@@ -589,6 +589,7 @@
       "notes": "Opombe",
       "notesPrivate": "Te opombe lahko vidijo samo vodje te skupine.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Odpri klepet",
       "openNotes": "Odpri opombe",
       "pendingCount": "V obdelavi: {}",

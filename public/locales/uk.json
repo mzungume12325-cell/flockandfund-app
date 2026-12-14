@@ -589,6 +589,7 @@
       "notes": "Нотатки",
       "notesPrivate": "Ці нотатки бачать лише лідери цієї групи.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Відкрити чат",
       "openNotes": "Відкрити нотатки",
       "pendingCount": "Очікують: {}",

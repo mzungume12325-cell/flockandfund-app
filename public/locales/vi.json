@@ -589,6 +589,7 @@
       "notes": "Ghi chú",
       "notesPrivate": "Chỉ trưởng nhóm của nhóm này mới xem được các ghi chú này.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Mở trò chuyện",
       "openNotes": "Mở ghi chú",
       "pendingCount": "{} đang chờ",

@@ -589,6 +589,7 @@
       "notes": "Jegyzetek",
       "notesPrivate": "Csak a csoport vezetői láthatják ezeket a jegyzeteket.",
       "onlyLeadersPost": "Csak a csoportvezetők tehetnek közzé hirdetményt.",
+      "messageGroup": "Message {}",
       "openChat": "Csevegés megnyitása",
       "openNotes": "Jegyzetek megnyitása",
       "pendingCount": "{} függőben",

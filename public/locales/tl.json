@@ -589,6 +589,7 @@
       "notes": "Mga Tala",
       "notesPrivate": "Ang mga lider lamang ng grupong ito ang makakakita ng mga talang ito.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Buksan ang chat",
       "openNotes": "Buksan ang mga tala",
       "pendingCount": "{} nakabinbin",

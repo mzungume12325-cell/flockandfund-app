@@ -589,6 +589,7 @@
       "notes": "Белешке",
       "notesPrivate": "Само вође ове групе могу да виде ове белешке.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Отвори чет",
       "openNotes": "Отвори белешке",
       "pendingCount": "На чекању: {}",

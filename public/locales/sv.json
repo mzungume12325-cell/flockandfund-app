@@ -589,6 +589,7 @@
       "notes": "Anteckningar",
       "notesPrivate": "Endast gruppens ledare kan se dessa anteckningar.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Öppna chatt",
       "openNotes": "Öppna anteckningar",
       "pendingCount": "{} väntande",

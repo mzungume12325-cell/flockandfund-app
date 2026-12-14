@@ -589,6 +589,7 @@
       "notes": "Notas",
       "notesPrivate": "Solo los líderes de este grupo pueden ver estas notas.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Abrir chat",
       "openNotes": "Abrir notas",
       "pendingCount": "{} pendientes",

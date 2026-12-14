@@ -258,6 +258,13 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
         'html[data-mobile-theme="light"]': { colorScheme: "light" },
 
         "body": { margin: 0, backgroundColor: vars["--mb-background"], color: vars["--mb-text"] },
+        // Every tap answers: no grey flash, a soft press on buttons, a tint on rows. Short enough never to slow anyone down.
+        ".mobileAppRoot a, .mobileAppRoot button": { WebkitTapHighlightColor: "transparent" },
+        ".mobileAppRoot .MuiButton-root": { transition: "transform 140ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease" },
+        ".mobileAppRoot .MuiButton-root:active": { transform: "scale(0.97)" },
+        ".mobileAppRoot a.kit-row, .mobileAppRoot button.kit-row": { transition: "background-color 160ms ease", borderRadius: 8 },
+        ".mobileAppRoot a.kit-row:active, .mobileAppRoot button.kit-row:active": { backgroundColor: vars["--mb-surface-variant"] },
+        ".mobileAppRoot .kit-plate": { transition: "border-color 180ms ease, background-color 180ms ease" },
         "@media (prefers-reduced-motion: reduce)": { "*, *::before, *::after": { transitionDuration: "0.01ms !important", animationDuration: "0.01ms !important" } },
         ...darkInputStyles
       }}

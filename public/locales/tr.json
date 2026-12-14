@@ -589,6 +589,7 @@
       "notes": "Notlar",
       "notesPrivate": "Bu notları yalnızca bu grubun liderleri görebilir.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Sohbeti aç",
       "openNotes": "Notları aç",
       "pendingCount": "{} beklemede",

@@ -589,6 +589,7 @@
       "notes": "Pastabos",
       "notesPrivate": "Šias pastabas gali matyti tik šios grupės vadovai.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Atidaryti pokalbį",
       "openNotes": "Atidaryti pastabas",
       "pendingCount": "Laukiama: {}",

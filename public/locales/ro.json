@@ -589,6 +589,7 @@
       "notes": "Notițe",
       "notesPrivate": "Doar liderii acestui grup pot vedea aceste notițe.",
       "onlyLeadersPost": "Doar liderii grupului pot publica anunțuri.",
+      "messageGroup": "Message {}",
       "openChat": "Deschide chatul",
       "openNotes": "Deschide notițele",
       "pendingCount": "{} în așteptare",

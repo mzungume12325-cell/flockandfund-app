@@ -6,6 +6,7 @@ import { Box, Button, Skeleton, Snackbar, Typography } from "@mui/material";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import LinkIcon from "@mui/icons-material/Link";
+import SendIcon from "@mui/icons-material/Send";
 import { ApiHelper, DateHelper, Locale, PersonHelper, SUBSCRIPTION_MESSAGE_TYPE, UserHelper } from "@churchapps/apphelper";
 import { MarkdownPreviewLight } from "@churchapps/apphelper/markdown";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -659,7 +660,54 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
           <RecordLayout identity={identity}><Plate>{aboutSection}</Plate></RecordLayout>
         </Box>
       ) : (
-        <RecordLayout identity={identity}>{plate}</RecordLayout>
+        <>
+          <RecordLayout identity={identity}>{plate}</RecordLayout>
+          {isMember && chatEnabled && (
+            <>
+              {/* Room for the bar below, so it never covers the last card. */}
+              <Box sx={{ display: { xs: "block", md: "none" }, height: 68 }} />
+              {/* Messaging the group is the thing people come here to do: always under the thumb, wherever they have scrolled to. */}
+              <Box
+                component="button"
+                type="button"
+                onClick={openChat}
+                data-testid="group-message-bar"
+                sx={{
+                  display: { xs: "flex", md: "none" },
+                  position: "fixed",
+                  left: 12,
+                  right: 12,
+                  zIndex: 5,
+                  bottom: `calc(${mobileTheme.tabBarHeight + 10}px + ${mobileTheme.safe.bottom})`,
+                  alignItems: "center",
+                  gap: "10px",
+                  height: 52,
+                  pl: "18px",
+                  pr: "6px",
+                  borderRadius: "26px",
+                  bgcolor: tc.surface,
+                  border: `1px solid ${tc.border}`,
+                  boxShadow: "0 6px 20px rgba(26,25,23,0.12)",
+                  color: tc.textSecondary,
+                  font: "inherit",
+                  fontSize: 15,
+                  textAlign: "left",
+                  cursor: "pointer",
+                  transition: "transform 140ms ease",
+                  "&:active": { transform: "scale(0.985)" },
+                  "&:focus-visible": { outline: `2px solid ${tc.primary}`, outlineOffset: 2 }
+                }}
+              >
+                <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {Locale.label("mobile.group.messageGroup").replace("{}", groupName)}
+                </Box>
+                <Box component="span" sx={{ width: 40, height: 40, flex: "none", borderRadius: "50%", bgcolor: tc.primary, color: tc.onPrimary, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <SendIcon sx={{ fontSize: 20 }} />
+                </Box>
+              </Box>
+            </>
+          )}
+        </>
       )}
 
       {groupId && (

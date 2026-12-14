@@ -589,6 +589,7 @@
       "notes": "Noter",
       "notesPrivate": "Kun denne gruppes ledere kan se disse noter.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Åbn chat",
       "openNotes": "Åbn noter",
       "pendingCount": "{} afventer",

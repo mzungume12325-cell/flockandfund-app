@@ -589,6 +589,7 @@
       "notes": "Заметки",
       "notesPrivate": "Эти заметки видят только руководители этой группы.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Открыть чат",
       "openNotes": "Открыть заметки",
       "pendingCount": "В ожидании: {}",

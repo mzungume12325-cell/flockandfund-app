@@ -589,6 +589,7 @@
       "notes": "노트",
       "notesPrivate": "이 그룹의 리더만 이 노트를 볼 수 있습니다.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "채팅 열기",
       "openNotes": "노트 열기",
       "pendingCount": "{}건 대기 중",

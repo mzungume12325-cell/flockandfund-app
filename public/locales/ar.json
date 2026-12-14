@@ -589,6 +589,7 @@
       "notes": "الملاحظات",
       "notesPrivate": "لا يمكن رؤية هذه الملاحظات إلا لقادة هذه المجموعة.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "فتح المحادثة",
       "openNotes": "فتح الملاحظات",
       "pendingCount": "قيد الانتظار: {}",

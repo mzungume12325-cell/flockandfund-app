@@ -589,6 +589,7 @@
       "notes": "नोट्स",
       "notesPrivate": "केवल इस समूह के लीडर ही ये नोट्स देख सकते हैं।",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "चैट खोलें",
       "openNotes": "नोट्स खोलें",
       "pendingCount": "{} लंबित",

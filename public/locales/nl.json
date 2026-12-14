@@ -589,6 +589,7 @@
       "notes": "Notities",
       "notesPrivate": "Alleen de leiders van deze groep kunnen deze notities zien.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Chat openen",
       "openNotes": "Notities openen",
       "pendingCount": "{} in behandeling",

@@ -589,6 +589,7 @@
       "notes": "Catatan",
       "notesPrivate": "Hanya pemimpin grup ini yang dapat melihat catatan ini.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Buka obrolan",
       "openNotes": "Buka catatan",
       "pendingCount": "{} tertunda",

@@ -589,6 +589,7 @@
       "notes": "Muistiinpanot",
       "notesPrivate": "Vain tämän ryhmän johtajat näkevät nämä muistiinpanot.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Avaa keskustelu",
       "openNotes": "Avaa muistiinpanot",
       "pendingCount": "{} odottaa",

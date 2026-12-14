@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useContext, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Box } from "@mui/material";
 import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
@@ -37,6 +37,19 @@ const MobileShellInner = ({ config, children }: Props) => {
   const rootRoutes = useMemo(() => ["/mobile/dashboard", "/mobile/more", ...navLinks(links, MAX_LINK_TABS).map((t) => t.route)], [links]);
   const goProfile = () => router.push("/mobile/profileEdit");
 
+  // Each new screen fades in. Opacity only: a transform here would pull fixed bars and full-screen sheets out of place
+  // while it runs. Nothing is remounted, so screens kept alive keep their state.
+  const pathname = usePathname();
+  const view = useSearchParams()?.get("view") || "";
+  const screenRef = React.useRef<HTMLDivElement>(null);
+  const firstScreen = React.useRef(true);
+  React.useEffect(() => {
+    if (firstScreen.current) { firstScreen.current = false; return; }
+    const el = screenRef.current;
+    if (!el?.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  }, [pathname, view]);
+
   return (
     <Box className="mobileAppRoot" sx={{ minHeight: "100vh", maxWidth: "100%", overflowX: "hidden", bgcolor: mobileTheme.colors.background, color: mobileTheme.colors.text }}>
       <WebPushEnrollmentSync />
@@ -55,7 +68,7 @@ const MobileShellInner = ({ config, children }: Props) => {
         boxSizing: "border-box"
       }}>
         <DesktopBack rootRoutes={rootRoutes} />
-        {children}
+        <Box ref={screenRef} data-testid="screen-fade">{children}</Box>
       </Box>
 
       <MobileTabBar links={links} />

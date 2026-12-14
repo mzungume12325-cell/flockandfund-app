@@ -589,6 +589,7 @@
       "notes": "Poznámky",
       "notesPrivate": "Tieto poznámky vidia iba vedúci tejto skupiny.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Otvoriť chat",
       "openNotes": "Otvoriť poznámky",
       "pendingCount": "Čakajúce: {}",

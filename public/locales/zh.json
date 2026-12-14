@@ -589,6 +589,7 @@
       "notes": "笔记",
       "notesPrivate": "只有本小组的组长可以查看这些笔记。",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "打开聊天",
       "openNotes": "打开笔记",
       "pendingCount": "{} 个待处理",

@@ -580,6 +580,7 @@
       "notes": "Emanotsi",
       "notesPrivate": "Bahoti balelicembu kuphela labangabona lamanotsi.",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "Vula ingcubungulo",
       "openNotes": "Vula emanotsi",
       "pendingCount": "Lokusalindile: {}",

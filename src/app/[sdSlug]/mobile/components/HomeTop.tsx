@@ -1,12 +1,12 @@
 "use client";
 
-// The top of the member Home screen (Figma: Mobile app (iOS) > Home): what is next, the four things
-// people open most, and their giving this year.
+// The top of the member Home screen (Figma: Mobile app (iOS) > Home): what is next, and the four things
+// people open most.
 import React from "react";
 import Link from "next/link";
 import { Box, Button, Icon, Typography } from "@mui/material";
 import type { LinkInterface } from "@churchapps/helpers";
-import { CurrencyHelper, DateHelper } from "@churchapps/helpers";
+import { DateHelper } from "@churchapps/helpers";
 import { Locale } from "@churchapps/apphelper";
 import { mobileTheme, linkTypeToIcon } from "./mobileTheme";
 import { linkId, linkTarget, openExternal } from "../helpers/dashboardLinks";
@@ -113,20 +113,6 @@ export const Shortcuts = ({ links }: { links: LinkInterface[] }) => {
     </Box>
   );
 };
-
-export const GivingStrip = ({ summary, canGive = true }: { summary?: { year: number; total: number; currency: string }; canGive?: boolean }) => (
-  <Box data-testid="home-giving-strip" sx={{ mx: { xs: "16px", md: 0 }, px: "16px", py: "14px", borderRadius: "16px", bgcolor: tc.goldBg, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-    <Box component={Link} href="/mobile/donate?view=history" data-testid="home-giving-total" sx={{ textDecoration: "none", color: tc.text, minWidth: 0 }}>
-      <Typography sx={{ fontSize: 13, lineHeight: "18px", color: tc.textSecondary }}>
-        {Locale.label("mobile.dashboard.yourGivingIn").replace("{}", String(summary?.year || new Date().getFullYear()))}
-      </Typography>
-      <Typography sx={{ fontSize: 22, lineHeight: "28px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-        {summary ? CurrencyHelper.formatCurrencyWithLocale(summary.total || 0, summary.currency) : " "}
-      </Typography>
-    </Box>
-    {canGive && <Button variant="contained" component={Link} href="/mobile/donate?view=give">{Locale.label("mobile.giving.give")}</Button>}
-  </Box>
-);
 
 // Month over day, as on a wall calendar. Stands where an event has no picture.
 export const DateBlock = ({ date }: { date: Date }) => (

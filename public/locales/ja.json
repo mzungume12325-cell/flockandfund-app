@@ -589,6 +589,7 @@
       "notes": "メモ",
       "notesPrivate": "これらのメモは、このグループのリーダーのみが閲覧できます。",
       "onlyLeadersPost": "Only group leaders can post announcements.",
+      "messageGroup": "Message {}",
       "openChat": "チャットを開く",
       "openNotes": "メモを開く",
       "pendingCount": "{}件保留中",

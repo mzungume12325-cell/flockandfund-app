@@ -21,14 +21,13 @@ import { ScreenSkeleton } from "./ScreenSkeleton";
 import { filterVisibleLinks, folderChildren, topLevelLinks, useChurchLinks } from "../hooks/useConfig";
 import { useEngagementSort } from "../hooks/useEngagementSort";
 import { EmptyDashboardPlaceholder } from "./EmptyDashboardPlaceholder";
-import { memberGivingYearLimit } from "../helpers/givingYears";
 import { loadDailyVerse, type DailyVerse } from "../helpers/dailyVerses";
 import { AutoScrollStrip } from "@/components/elements/AutoScrollStrip";
 import { LINK_VIEW_COUNTS_KEY, linkId, linkTarget, openExternal } from "../helpers/dashboardLinks";
 import { useMyAttendance, useMyCards, useMyFormSubmissions, useMyTasks } from "../helpers/myRecords";
-import { AttendanceTeaser, EventsTeaser, FormsTeaser, GivingTeaser, GroupsTeaser, ServingTeaser, TasksTeaser, useGivingSummary, useLatestPosts, useMyGroups, usePublicRegisterableEvents, useUpcomingEvents, useUpcomingServing } from "./HomeTeasers";
+import { AttendanceTeaser, EventsTeaser, FormsTeaser, GroupsTeaser, ServingTeaser, TasksTeaser, useLatestPosts, useMyGroups, usePublicRegisterableEvents, useUpcomingEvents, useUpcomingServing } from "./HomeTeasers";
 import { NewsCard, PostSheet } from "./NewsCard";
-import { GivingStrip, NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
+import { NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
 import { Icon } from "@mui/material";
 import { linkTypeToIcon } from "./mobileTheme";
 import { useChurchPlaylists } from "./SermonCard";
@@ -162,9 +161,8 @@ export const DashboardPage = ({ config }: Props) => {
   const events = signedIn ? memberEvents : publicEvents;
   const { data: myCards = [] } = useMyCards(signedIn);
   const { data: myTasks = [] } = useMyTasks(context?.person?.id || context?.userChurch?.person?.id, signedIn);
-  // The teaser shows this year's total, so it steps aside (donation link falls back to a pill) when the church hides this year.
-  const showGiving = has("donation") && memberGivingYearLimit(config?.appearance as Record<string, unknown>) >= new Date().getFullYear();
-  const givingSummary = useGivingSummary(showGiving);
+  // Home does not show what a member has given (Luca, 2026-12-14): giving is a link like any other here, and the total lives on Me and My giving.
+  const showGiving = false;
   const showServing = serving.upcoming.length > 0;
   const showGroups = has("groups") && groups.length > 0;
   const showEvents = events.length > 0;
@@ -356,7 +354,6 @@ export const DashboardPage = ({ config }: Props) => {
     : <EventsTeaser events={events} registerLinks action={events.length > 3 ? <TextLink href="/mobile/groups">{Locale.label("mobile.dashboard.allUpcomingEvents")}</TextLink> : undefined} />);
   const attendanceSection = homeAttendance && attendance.length > 0 && <AttendanceTeaser attendance={attendance} groups={groups} />;
   const formsSection = homeForms && formSubmissions.length > 0 && <FormsTeaser submissions={formSubmissions} />;
-  const givingSection = showGiving && desktop && <GivingTeaser summary={givingSummary} canGive={config?.allowDonations !== false} />;
   const checkinLink = allLinks.find((l) => l.linkType === "checkin");
   const nextUp = signedIn && !desktop && <NextUpHero event={events[0]} checkinHref={checkinLink ? "/mobile/checkin" : undefined} />;
   const cards = [
@@ -365,7 +362,7 @@ export const DashboardPage = ({ config }: Props) => {
   const wide = [
     newsSection, tileSection, sermonSection, servingSection, tasksSection, groupsSection, eventsSection, attendanceSection, formsSection
   ].some(Boolean);
-  const narrow = [verseSection, givingSection, moreSection].some(Boolean);
+  const narrow = [verseSection, moreSection].some(Boolean);
 
   return (
     <Box>
@@ -374,14 +371,13 @@ export const DashboardPage = ({ config }: Props) => {
       {desktop && wide && narrow ? (
         <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: "24px", alignItems: "start" }}>
           <Plate>{banner}{newsSection}{tileSection}{sermonSection}{servingSection}{tasksSection}{groupsSection}{eventsSection}{attendanceSection}{formsSection}</Plate>
-          <Plate>{verseSection}{givingSection}{moreSection}</Plate>
+          <Plate>{verseSection}{moreSection}</Plate>
         </Box>
       ) : (
         // One card per section on a phone, with what is next and the shortcuts leading (Figma: Home).
         <Box data-testid="home-cards" sx={{ display: "grid", gap: "16px", pb: "8px" }}>
           {nextUp}
           <Shortcuts links={shortcuts} />
-          {showGiving && <GivingStrip summary={givingSummary} canGive={config?.allowDonations !== false} />}
           {/* :empty hides a card whose only candidate (the push banner) renders nothing. */}
           {cards.map((c, i) => c && <Plate key={i} sx={{ "&:empty": { display: "none" } }}>{c}</Plate>)}
         </Box>

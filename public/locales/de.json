@@ -589,6 +589,7 @@
       "notes": "Notizen",
       "notesPrivate": "Nur die Leiter dieser Gruppe können diese Notizen sehen.",
       "onlyLeadersPost": "Nur Gruppenleiter können Ankündigungen veröffentlichen.",
+      "messageGroup": "Message {}",
       "openChat": "Chat öffnen",
       "openNotes": "Notizen öffnen",
       "pendingCount": "{} ausstehend",
