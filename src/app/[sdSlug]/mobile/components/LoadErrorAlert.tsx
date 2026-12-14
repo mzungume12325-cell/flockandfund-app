@@ -8,6 +8,6 @@ import { QuietEmpty, TextLink } from "./kit";
 export const LoadErrorAlert = ({ onRetry }: { onRetry: () => void }) => (
   <Box role="alert" data-testid="load-error">
     <QuietEmpty>{Locale.label("mobile.screens.sermonsLoadErrorBody")}</QuietEmpty>
-    <Box sx={{ mt: "8px" }}><TextLink onClick={onRetry}>{Locale.label("mobile.screens.retry")}</TextLink></Box>
+    <Box sx={{ mt: "8px" }}><TextLink onClick={onRetry} sx={{ minWidth: 44 }}>{Locale.label("mobile.screens.retry")}</TextLink></Box>
   </Box>
 );

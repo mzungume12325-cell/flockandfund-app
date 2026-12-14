@@ -1,5 +1,8 @@
 "use client";
 
+// Flock & Fund: the member Directory screen, built from the Figma design (directory 55:444, list row 52:13).
+// Who is listed is the server's decision (the church's directory setting, and people who asked not to be listed);
+// this screen only searches and sorts what it is given. Sorting and search: helpers/memberMe.ts.
 import React, { useContext } from "react";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
 import { ApiHelper, Locale, UserHelper } from "@churchapps/apphelper";
@@ -9,17 +12,15 @@ import UserContext from "@/context/UserContext";
 import { isActivePerson } from "@/helpers/activePeople";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { parseMembershipStatuses, resolveBaseStatus } from "@/helpers/MembershipStatuses";
-import { mobileTheme } from "../mobileTheme";
+import { mobileTheme, onBackgroundVars } from "../mobileTheme";
 import { LoadErrorAlert } from "../LoadErrorAlert";
-import { Eyebrow, Highlight, PageHead, PersonAvatar, Plate, QuietEmpty, Row, RowList, SearchField } from "../kit";
+import { Highlight, PageHead, QuietEmpty, SearchField, personPhoto } from "../kit";
+import { ListCard, ListRow, ListSection, RoundAvatar, cardSx, headSx, screenSx } from "../ListCard";
+import { getInitials } from "../util";
+import { dotLine, letterSections, searchPeople } from "../../helpers/memberMe";
 
 interface Props {
   config?: ConfigurationInterface;
-}
-
-interface PeopleSection {
-  title: string;
-  people: PersonInterface[];
 }
 
 // Mirrors the Api gate (PersonController.canViewDirectory): statuses not listed here (Guest, Inactive) never pass,
@@ -61,54 +62,9 @@ export const CommunityPage = ({ config }: Props) => {
 
   const people = canViewDirectory ? (isFetching && !serverPeople ? null : (serverPeople ?? null)) : [];
 
-  const filteredPeople = React.useMemo<PersonInterface[] | null>(() => {
-    if (people === null) return null;
-    if (!searchText.trim()) return people;
-    const needle = searchText.toLowerCase();
-    return people.filter((p) => {
-      const display = p.name?.display || `${p.name?.first || ""} ${p.name?.last || ""}`.trim();
-      return display.toLowerCase().includes(needle);
-    });
-  }, [people, searchText]);
-
-  const sections = React.useMemo<PeopleSection[]>(() => {
-    if (!filteredPeople || filteredPeople.length === 0) return [];
-    const otherLabel = Locale.label("mobile.screens.otherLetter");
-    const groups: { [key: string]: PersonInterface[] } = {};
-
-    filteredPeople.forEach((p) => {
-      const lastRaw = (p.name?.last || "").trim();
-      const firstRaw = (p.name?.first || "").trim();
-      const displayRaw = (p.name?.display || "").trim();
-
-      const sortName = lastRaw || displayRaw.split(" ").pop() || firstRaw;
-      let letter = sortName ? sortName.charAt(0).toUpperCase() : otherLabel;
-
-      if (!/^[A-Z]$/.test(letter)) letter = otherLabel;
-
-      if (!groups[letter]) groups[letter] = [];
-      groups[letter].push(p);
-    });
-
-    Object.keys(groups).forEach((letter) => {
-      groups[letter].sort((a, b) => {
-        const aLast = (a.name?.last || "").toLowerCase();
-        const bLast = (b.name?.last || "").toLowerCase();
-        if (aLast !== bLast) return aLast.localeCompare(bLast);
-        const aFirst = (a.name?.first || "").toLowerCase();
-        const bFirst = (b.name?.first || "").toLowerCase();
-        return aFirst.localeCompare(bFirst);
-      });
-    });
-
-    const letters = Object.keys(groups).sort((a, b) => {
-      if (a === otherLabel) return 1;
-      if (b === otherLabel) return -1;
-      return a.localeCompare(b);
-    });
-
-    return letters.map((letter) => ({ title: letter, people: groups[letter] }));
-  }, [filteredPeople]);
+  const filteredPeople = React.useMemo<PersonInterface[] | null>(() => (people === null ? null : searchPeople(people, searchText)), [people, searchText]);
+  const sections = React.useMemo(() => letterSections(filteredPeople || [], Locale.label("mobile.screens.otherLetter")), [filteredPeople]);
+  const myId = context?.person?.id || context?.userChurch?.person?.id;
 
   const title = Locale.label("mobile.screenTitles.directory");
 
@@ -116,13 +72,13 @@ export const CommunityPage = ({ config }: Props) => {
     const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname) : "";
     const loginHref = returnUrl ? `/mobile/login?returnUrl=${returnUrl}` : "/mobile/login";
     return (
-      <Box>
-        <PageHead title={title} />
-        <Plate sx={{ px: { xs: "16px", md: "24px" }, py: "22px" }}>
-          <Typography component="h2" sx={{ fontSize: 17, fontWeight: 650, color: tc.text }}>
-            {Locale.label(loggedIn ? "mobile.screens.membersOnly" : "mobile.details.signInRequired")}
+      <Box data-testid="directory-screen" sx={screenSx}>
+        <PageHead title={title} sx={headSx} />
+        <Box data-testid="directory-closed" sx={{ ...cardSx, p: "16px" }}>
+          <Typography component="h2" sx={{ fontSize: 16, lineHeight: "24px", fontWeight: 600, color: tc.text }}>
+            {Locale.label(loggedIn ? "mobile.community.membersOnly" : "mobile.details.signInRequired")}
           </Typography>
-          <QuietEmpty sx={{ mt: "4px" }}>
+          <QuietEmpty>
             {Locale.label(loggedIn ? "mobile.screens.directoryMembersBody" : "mobile.screens.directorySignInBody")}
           </QuietEmpty>
           {!loggedIn && (
@@ -130,7 +86,7 @@ export const CommunityPage = ({ config }: Props) => {
               {Locale.label("mobile.components.signIn")}
             </Button>
           )}
-        </Plate>
+        </Box>
       </Box>
     );
   }
@@ -138,49 +94,59 @@ export const CommunityPage = ({ config }: Props) => {
   const renderRow = (p: PersonInterface) => {
     const display = p.name?.display || [p.name?.first, p.name?.last].filter(Boolean).join(" ") || Locale.label("mobile.components.unknown");
     return (
-      <Row
+      <ListRow
         key={p.id}
         href={`/mobile/community/${p.id}`}
-        leading={<PersonAvatar person={p} />}
-        title={<Highlight text={display} term={searchText} />}
-        subtitle={(p as { membershipStatus?: string }).membershipStatus || undefined}
+        data-testid="directory-row"
+        leading={<RoundAvatar src={personPhoto(p)} initials={getInitials(p)} />}
+        label={<Highlight text={display} term={searchText} />}
+        line={dotLine([(p as { membershipStatus?: string }).membershipStatus, !!myId && p.id === myId && Locale.label("mobile.community.you")]) || undefined}
+        sx={{ "& > div > span:first-of-type": { fontWeight: 600 } }}
         chevron
       />
     );
   };
 
+  const total = people?.length || 0;
+
   return (
-    <Box>
-      <PageHead
-        title={title}
-        lede={people && people.length > 0 ? Locale.label(people.length === 1 ? "mobile.community.peopleCountOne" : "mobile.community.peopleCount").replace("{}", String(people.length)) : undefined}
+    <Box data-testid="directory-screen" sx={screenSx}>
+      <PageHead title={title} sx={headSx} />
+      <SearchField
+        value={searchText}
+        onChange={setSearchText}
+        label={Locale.label("mobile.community.searchLabel")}
+        placeholder={Locale.label("mobile.community.searchByName")}
+        testId="directory-search"
+        height={48}
+        sx={{ borderRadius: "999px", bgcolor: tc.surface }}
       />
-      <Plate>
-        <Box sx={{ px: { xs: "16px", md: "24px" }, pt: { xs: "16px", md: "22px" }, pb: "4px" }}>
-          <SearchField
-            value={searchText}
-            onChange={setSearchText}
-            label={Locale.label("mobile.screens.searchMembers")}
-            placeholder={Locale.label("mobile.community.searchByName")}
-          />
-        </Box>
-        <Box sx={{ px: { xs: "16px", md: "24px" }, pt: "8px", pb: "16px" }}>
-          {filteredPeople === null && peopleError && <LoadErrorAlert onRetry={() => refetchPeople()} />}
-          {filteredPeople === null && !peopleError && [0, 1, 2, 3].map((i) => (
-            <Box key={i} sx={{ display: "flex", alignItems: "center", gap: "12px", minHeight: 56 }}>
-              <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: "10px" }} />
+      {filteredPeople === null && peopleError && <Box sx={{ ...cardSx, p: "16px" }}><LoadErrorAlert onRetry={() => refetchPeople()} /></Box>}
+      {filteredPeople === null && !peopleError && (
+        <ListCard data-testid="directory-loading">
+          {[0, 1, 2, 3].map((i) => (
+            <Box key={i} sx={{ display: "flex", alignItems: "center", gap: "8px", minHeight: 56, px: "12px", boxSizing: "border-box" }}>
+              <Skeleton variant="circular" width={40} height={40} />
               <Skeleton variant="text" width="45%" height={20} />
             </Box>
           ))}
-          {filteredPeople !== null && sections.length === 0 && <QuietEmpty sx={{ py: "12px" }}>{Locale.label("mobile.screens.noMembersFound")}</QuietEmpty>}
-          {sections.map((section) => (
-            <Box key={section.title} component="section" aria-label={section.title} sx={{ mt: "10px" }}>
-              <Eyebrow component="h3">{section.title}</Eyebrow>
-              <RowList>{section.people.map(renderRow)}</RowList>
-            </Box>
-          ))}
+        </ListCard>
+      )}
+      {filteredPeople !== null && sections.length === 0 && (
+        <Box data-testid="directory-empty" sx={{ ...cardSx, p: "16px" }}>
+          <QuietEmpty>{searchText.trim() ? Locale.label("mobile.community.noMatch").replace("{}", searchText.trim()) : Locale.label("mobile.community.empty")}</QuietEmpty>
         </Box>
-      </Plate>
+      )}
+      {sections.map((section) => (
+        <ListSection key={section.title} title={section.title}>
+          <ListCard>{section.people.map(renderRow)}</ListCard>
+        </ListSection>
+      ))}
+      {filteredPeople !== null && (
+        <Typography data-testid="directory-note" sx={{ ...onBackgroundVars, fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>
+          {dotLine([total > 0 && Locale.label(total === 1 ? "mobile.community.peopleCountOne" : "mobile.community.peopleCount").replace("{}", String(total)), Locale.label("mobile.community.listedNote")])}
+        </Typography>
+      )}
     </Box>
   );
 };

@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useCallback, useContext, useEffect, useState } from "react";
+// Flock & Fund: the member Check in screen, built from the Figma design (check in 55:221, list row 52:13).
+// Pick the service, tick who is here and where each one goes, check in, then show the code.
+// What it asks the server and what it sends are the stock screen's, unchanged. Wording helpers: helpers/memberMe.ts.
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Box, Button, CircularProgress, Skeleton, Typography } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
 import QrCode2Icon from "@mui/icons-material/QrCode2";
 import { QRCodeSVG } from "qrcode.react";
@@ -22,7 +25,10 @@ import UserContext from "@/context/UserContext";
 import { CheckinHelper, PersonHelper } from "@/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
-import { PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, Row, RowList, Sheet, StatusBadge, TextLink } from "../kit";
+import { LoadErrorAlert } from "../LoadErrorAlert";
+import { PageHead, QuietEmpty, Sheet, StatusBadge, TextLink } from "../kit";
+import { ListCard, ListRow, ListSection, Notice, cardSx, headSx, pressSx, screenSx } from "../ListCard";
+import { checkinName, dotLine, placementLine } from "../../helpers/memberMe";
 
 interface Props {
   config: ConfigurationInterface;
@@ -38,21 +44,10 @@ interface GroupCategory {
   items: GroupInterface[];
 }
 
+interface ChosenService { name: string; campus: string }
+
 const tc = mobileTheme.colors;
-
-const Notice = ({ tone, children, testId }: { tone: "error" | "info"; children: React.ReactNode; testId?: string }) => (
-  <Typography
-    role={tone === "error" ? "alert" : "status"}
-    data-testid={testId}
-    sx={{ fontSize: 14.5, lineHeight: "21px", fontWeight: tone === "error" ? 600 : 400, color: tone === "error" ? tc.error : tc.textSecondary, mb: "12px" }}
-  >
-    {children}
-  </Typography>
-);
-
-const Intro = ({ children }: { children: React.ReactNode }) => (
-  <Typography sx={{ fontSize: 14.5, lineHeight: "21px", color: tc.textSecondary, mb: "8px" }}>{children}</Typography>
-);
+const bigButtonSx = { minHeight: 52, fontSize: 15, lineHeight: "22px", fontWeight: 600 } as const;
 
 // The Api answers a blocked check-in with 409 and a JSON body; ApiHelper rethrows that body as the message.
 interface CheckinGateResponse {
@@ -80,12 +75,20 @@ const sessionGroupName = (vs: VisitSessionInterface) => {
   return { group: group?.name || Locale.label("mobile.screens.none"), time: st?.name || "" };
 };
 
-const ServicesStep = ({ onSelected }: { onSelected: () => void }) => {
+// The tick box of the design: filled in the brand colour once someone has a place to go.
+const Tick = ({ on }: { on: boolean }) => (
+  <Box component="span" aria-hidden data-on={on ? "true" : "false"} sx={{ width: 26, height: 26, flex: "none", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", border: on ? 0 : `1px solid ${tc.control}`, bgcolor: on ? tc.primary : tc.surface, color: tc.onPrimary, transition: "background-color 160ms ease" }}>
+    {on && <CheckIcon sx={{ fontSize: 18 }} />}
+  </Box>
+);
+
+const ServicesStep = ({ onSelected }: { onSelected: (service: ChosenService) => void }) => {
   const [selectingId, setSelectingId] = useState<string>("");
   const [error, setError] = useState("");
   const [notOpen, setNotOpen] = useState<string | null>(null);
+  const busy = useRef(false);
 
-  const { data: services = [], isLoading } = useQuery<ServiceInterface[]>({
+  const { data: services = [], isLoading, isError, refetch } = useQuery<ServiceInterface[]>({
     queryKey: ["/services", "AttendanceApi"],
     queryFn: async () => {
       const data = await ApiHelper.get("/services", "AttendanceApi");
@@ -106,7 +109,13 @@ const ServicesStep = ({ onSelected }: { onSelected: () => void }) => {
     gcTime: 15 * 60 * 1000
   });
 
-  const selectService = async (serviceId: string) => {
+  const campusOf = (service: ServiceInterface) => campuses.find((c) => c.id === service.campusId)?.name || "";
+
+  const selectService = async (service: ServiceInterface) => {
+    // A second tap while the first service is still loading would load two services on top of each other.
+    if (busy.current) return;
+    busy.current = true;
+    const serviceId = service.id!;
     setSelectingId(serviceId);
     setError("");
     setNotOpen(null);
@@ -176,40 +185,51 @@ const ServicesStep = ({ onSelected }: { onSelected: () => void }) => {
         );
       });
 
-      onSelected();
+      onSelected({ name: service.name || "", campus: campusOf(service) });
     } catch {
       setError(Locale.label("mobile.details.checkConnection"));
     } finally {
+      busy.current = false;
       setSelectingId("");
     }
   };
 
   return (
-    <PlateSection>
-      <Intro>{Locale.label("mobile.screens.chooseServiceSubtitle")}</Intro>
-      {error && <Notice tone="error">{error}</Notice>}
+    <>
+      <PageHead title={Locale.label("mobile.checkin.title")} lede={Locale.label("mobile.screens.chooseServiceSubtitle")} sx={headSx} />
+      {error && <Notice tone="error" testId="checkin-error">{error}</Notice>}
       {notOpen && <Notice tone="info" testId="checkin-not-open">{notOpen}</Notice>}
 
       {isLoading ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
+        <ListCard data-testid="checkin-loading">
+          {[0, 1].map((k) => <Box key={k} sx={{ p: "12px", minHeight: 56, boxSizing: "border-box" }}><Skeleton variant="text" width="55%" /><Skeleton variant="text" width="30%" /></Box>)}
+        </ListCard>
+      ) : isError ? (
+        <Box sx={{ ...cardSx, p: "16px" }}><LoadErrorAlert onRetry={() => refetch()} /></Box>
       ) : services.length === 0 ? (
-        <QuietEmpty>{Locale.label("mobile.screens.noServicesMessage")}</QuietEmpty>
+        <Box data-testid="checkin-no-services" sx={{ ...cardSx, p: "16px" }}>
+          <Typography sx={{ fontSize: 16, lineHeight: "24px", fontWeight: 600, color: tc.text }}>{Locale.label("mobile.checkin.noServicesTitle")}</Typography>
+          <QuietEmpty>{Locale.label("mobile.screens.noServicesMessage")}</QuietEmpty>
+        </Box>
       ) : (
-        <RowList>
-          {services.map((service) => (
-            <Row
-              key={service.id}
-              onClick={() => selectService(service.id!)}
-              data-testid={`select-service-${service.id}-button`}
-              title={service.name}
-              subtitle={campuses.find((c) => c.id === service.campusId)?.name}
-              trailing={selectingId === service.id ? <CircularProgress size={20} /> : undefined}
-              chevron={selectingId !== service.id}
-            />
-          ))}
-        </RowList>
+        <ListSection title={Locale.label("mobile.checkin.services")}>
+          <ListCard>
+            {services.map((service) => (
+              <ListRow
+                key={service.id}
+                onClick={() => selectService(service)}
+                data-testid={`select-service-${service.id}-button`}
+                label={service.name}
+                line={campusOf(service) || undefined}
+                sx={{ minHeight: 56, "& > div > span:first-of-type": { fontWeight: 600 } }}
+                trailing={selectingId === service.id ? <CircularProgress size={20} sx={{ flex: "none", mr: "4px" }} /> : undefined}
+                chevron={selectingId !== service.id}
+              />
+            ))}
+          </ListCard>
+        </ListSection>
       )}
-    </PlateSection>
+    </>
   );
 };
 
@@ -224,9 +244,7 @@ const GroupsStep = ({
   onSelected: (group: GroupInterface | null) => void;
   onBack: () => void;
 }) => {
-  const [tree, setTree] = useState<GroupCategory[]>([]);
-
-  useEffect(() => {
+  const tree = useMemo(() => {
     let category = "";
     const gt: GroupCategory[] = [];
     const sorted = time?.groups
@@ -239,48 +257,55 @@ const GroupsStep = ({
       gt[gt.length - 1].items.push(g);
       category = g.categoryName || "";
     });
-    setTree(gt);
+    return gt;
   }, [time]);
 
+  // The place this person already has for this service time carries a tick.
+  const visit = CheckinHelper.getVisitByPersonId(CheckinHelper.pendingVisits, member.id || "");
+  const current = (visit?.visitSessions || []).find((vs) => vs.session?.serviceTimeId === time.id)?.session?.groupId || "";
+
   return (
-    <>
-      <PlateSection>
-        <Typography sx={{ fontSize: 17, fontWeight: 600, color: tc.text }}>
-          {Locale.label("mobile.screens.chooseGroupFor").replace("{}", member.name?.display || "")}
-        </Typography>
-        {time?.name && (
-          <Typography sx={{ fontSize: 14, color: tc.textSecondary }}>
-            {Locale.label("mobile.screens.serviceLabel").replace("{}", time.name)}
-          </Typography>
-        )}
-        {tree.length === 0 && <QuietEmpty sx={{ mt: "12px" }}>{Locale.label("mobile.screens.noGroupsMessage")}</QuietEmpty>}
-      </PlateSection>
+    <Box data-testid="checkin-groups" sx={{ display: "contents" }}>
+      <PageHead
+        title={Locale.label("mobile.screens.chooseGroupFor").replace("{}", member.name?.display || "")}
+        lede={time?.name ? Locale.label("mobile.screens.serviceLabel").replace("{}", time.name) : undefined}
+        sx={headSx}
+      />
+      {tree.length === 0 && <Box sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.screens.noGroupsMessage")}</QuietEmpty></Box>}
 
       {tree.map((cat) => (
-        <PlateSection key={cat.key} title={cat.name || Locale.label("mobile.screens.generalGroups")}>
-          <RowList>
+        <ListSection key={cat.key} title={cat.name || Locale.label("mobile.screens.generalGroups")}>
+          <ListCard>
             {cat.items.map((g) => (
-              <Row key={g.id} onClick={() => onSelected(g)} title={g.name} chevron />
+              <ListRow
+                key={g.id}
+                onClick={() => onSelected(g)}
+                data-testid={`checkin-group-${g.id}`}
+                aria-pressed={current === g.id}
+                label={g.name}
+                trailing={current === g.id ? <CheckIcon aria-hidden sx={{ flex: "none", fontSize: 20, color: tc.primary, mr: "4px" }} /> : undefined}
+                chevron={current !== g.id}
+              />
             ))}
-          </RowList>
-        </PlateSection>
+          </ListCard>
+        </ListSection>
       ))}
 
-      <PlateSection sx={{ display: "flex", gap: "8px" }}>
-        <Button variant="outlined" onClick={onBack}>{Locale.label("mobile.components.back")}</Button>
-        <Button variant="outlined" fullWidth onClick={() => onSelected(null)} data-testid="checkin-none-button">
-          {Locale.label("mobile.screens.noGroup")}
-        </Button>
-      </PlateSection>
-    </>
+      <ListCard>
+        <ListRow onClick={() => onSelected(null)} data-testid="checkin-none-button" label={Locale.label("mobile.screens.noGroup")} line={Locale.label("mobile.checkin.noGroupHint")} />
+      </ListCard>
+      <Box><TextLink onClick={onBack} data-testid="checkin-groups-back" sx={{ minWidth: 44 }}>{Locale.label("mobile.components.back")}</TextLink></Box>
+    </Box>
   );
 };
 
 const HouseholdStep = ({
+  service,
   onShowGroups,
   onComplete,
   onBack
 }: {
+  service: ChosenService | null;
   onShowGroups: (member: PersonInterface, time: ServiceTimeInterface) => void;
   onComplete: (securityCode?: string) => void;
   onBack: () => void;
@@ -290,6 +315,8 @@ const HouseholdStep = ({
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [error, setError] = useState("");
   const [duplicateNames, setDuplicateNames] = useState<string[]>([]);
+  // The button is disabled a beat after the tap; this stops a second tap that lands inside that beat.
+  const sending = useRef(false);
 
   const isCheckedIn = (personId: string): boolean => {
     const visit = CheckinHelper.getVisitByPersonId(CheckinHelper.existingVisits, personId);
@@ -301,11 +328,9 @@ const HouseholdStep = ({
     onShowGroups(member, st);
   };
 
-  const changeMember = (member: PersonInterface) => {
-    const times = (CheckinHelper.serviceTimes || []).filter((st) => !CheckinHelper.isClosed(st));
-    if (times.length === 1) selectServiceTime(member, times[0]);
-    else setSelectedMember(member);
-  };
+  const allTimes = CheckinHelper.serviceTimes || [];
+  const openTimes = allTimes.filter((st) => !CheckinHelper.isClosed(st));
+  const multipleTimes = allTimes.length > 1;
 
   const renderServiceTime = (member: PersonInterface, st: ServiceTimeInterface, visitSessions: VisitSessionInterface[]) => {
     const stSessions = ArrayHelper.getAll(visitSessions, "session.serviceTimeId", st.id);
@@ -322,25 +347,25 @@ const HouseholdStep = ({
     if (CheckinHelper.isClosed(st)) {
       const opens = CheckinHelper.opensLabel([st]);
       return (
-        <Row
+        <ListRow
           key={st.id}
-          title={st.name}
-          subtitle={opens ? Locale.label("mobile.screens.checkinClosedOpens").replace("{}", opens) : Locale.label("mobile.screens.checkinClosed")}
-          sx={{ minHeight: 48 }}
+          label={st.name}
+          line={opens ? Locale.label("mobile.screens.checkinClosedOpens").replace("{}", opens) : Locale.label("mobile.screens.checkinClosed")}
+          sx={{ px: 0 }}
           data-testid={`service-time-closed-${st.id}`}
         />
       );
     }
 
     return (
-      <Row
+      <ListRow
         key={st.id}
-        title={st.name}
-        subtitle={selectedGroupName}
-        sx={{ minHeight: 48 }}
+        label={st.name}
+        line={selectedGroupName}
+        sx={{ px: 0 }}
         trailing={
-          <TextLink onClick={() => selectServiceTime(member, st)} data-testid={`service-time-${st.id}`}>
-            {hasSelection ? Locale.label("mobile.screens.change") : Locale.label("mobile.screens.selectGroup")}
+          <TextLink onClick={() => selectServiceTime(member, st)} data-testid={`service-time-${st.id}`} sx={{ flex: "none", minWidth: 44, justifyContent: "flex-end" }}>
+            {hasSelection ? Locale.label("mobile.screens.change") : Locale.label("mobile.checkin.choose")}
           </TextLink>
         }
       />
@@ -352,51 +377,34 @@ const HouseholdStep = ({
     const visit = ArrayHelper.getOne(CheckinHelper.pendingVisits, "personId", member.id);
     const visitSessions: VisitSessionInterface[] = visit?.visitSessions || [];
     const selected = visitSessions.length > 0;
-    const multipleTimes = (CheckinHelper.serviceTimes || []).length > 1;
+    const where = placementLine(visitSessions.map(sessionGroupName), multipleTimes);
+    // One service time and nowhere chosen yet: the tap goes straight to the places to choose from.
+    const straightToGroups = !selected && allTimes.length === 1 && openTimes.length === 1;
 
     return (
-      <Box key={member.id} className="kit-row" sx={{ py: "6px", "& + .kit-row": { borderTop: `1px solid ${tc.border}` } }}>
+      <Box key={member.id} data-testid="checkin-person" data-selected={selected ? "true" : "false"} sx={{ ...cardSx, borderColor: selected ? tc.primary : tc.border, overflow: "hidden", transition: "border-color 160ms ease" }}>
         <Box
           component="button"
           type="button"
-          onClick={() => setSelectedMember(isExpanded ? null : member)}
+          onClick={() => (straightToGroups ? selectServiceTime(member, openTimes[0]) : setSelectedMember(isExpanded ? null : member))}
           data-testid={`select-member-${member.id}`}
-          aria-expanded={isExpanded}
-          sx={{ display: "flex", alignItems: "center", gap: "12px", width: "100%", minHeight: 48, py: "6px", px: 0, bgcolor: "transparent", border: 0, font: "inherit", textAlign: "left", cursor: "pointer", "&:focus-visible": { outline: `2px solid ${tc.primary}`, outlineOffset: -2 } }}
+          aria-expanded={straightToGroups ? undefined : isExpanded}
+          sx={{ ...pressSx, display: "flex", alignItems: "center", gap: "8px", width: "100%", minHeight: 66, p: "12px", boxSizing: "border-box", bgcolor: "transparent", border: 0, font: "inherit", textAlign: "left", cursor: "pointer", color: "inherit" }}
         >
-          <Box
-            component="span"
-            aria-hidden
-            sx={{ width: 22, height: 22, borderRadius: "5px", flex: "none", display: "grid", placeItems: "center", border: selected ? 0 : `1px solid ${tc.control}`, bgcolor: selected ? tc.selected : "transparent", color: tc.onSelected }}
-          >
-            {selected && <CheckIcon sx={{ fontSize: 16 }} />}
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Typography component="span" sx={{ display: "block", fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.text, overflowWrap: "anywhere" }}>
+              {checkinName(member, Locale.label("mobile.checkin.nameWithAge"))}
+            </Typography>
+            <Typography component="span" data-testid="checkin-person-where" sx={{ display: "block", fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary, overflowWrap: "anywhere" }}>
+              {selected ? where : Locale.label("mobile.checkin.chooseWhere")}
+            </Typography>
           </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography component="span" sx={{ display: "block", fontSize: 15, lineHeight: "21px", fontWeight: 500, color: tc.text }}>{member.name?.display}</Typography>
-            {!selected && !isExpanded && (
-              <Typography component="span" sx={{ display: "block", fontSize: 13.5, color: tc.textSecondary }}>{Locale.label("mobile.screens.tapToSelectGroups")}</Typography>
-            )}
-          </Box>
-          {isCheckedIn(member.id!) && <StatusBadge tone="ok" dot>{Locale.label("mobile.screens.alreadyCheckedIn")}</StatusBadge>}
+          {isCheckedIn(member.id!) && <StatusBadge tone="ok" dot>{Locale.label("mobile.checkin.checkedIn")}</StatusBadge>}
+          <Tick on={selected} />
         </Box>
-        {selected && !isExpanded && (
-          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "10px", pl: "34px", pb: "8px" }}>
-            <PillRow>
-              {visitSessions.map((vs) => {
-                const { group, time } = sessionGroupName(vs);
-                return (
-                  <Pill key={vs.id?.toString() || `${vs.session?.serviceTimeId}-${vs.session?.groupId}`} qualifier={multipleTimes && time ? `· ${time}` : undefined}>
-                    {group}
-                  </Pill>
-                );
-              })}
-            </PillRow>
-            <TextLink onClick={() => changeMember(member)}>{Locale.label("mobile.screens.change")}</TextLink>
-          </Box>
-        )}
         {isExpanded && (
-          <Box sx={{ pl: "34px", pb: "6px" }}>
-            <RowList>{CheckinHelper.serviceTimes?.map((st) => renderServiceTime(member, st, visitSessions))}</RowList>
+          <Box data-testid="checkin-person-times" sx={{ px: "12px", borderTop: `1px solid ${tc.border}`, display: "flex", flexDirection: "column", "&& > * + *": { borderTop: `1px solid ${tc.border}` } }}>
+            {allTimes.map((st) => renderServiceTime(member, st, visitSessions))}
           </Box>
         )}
       </Box>
@@ -404,6 +412,7 @@ const HouseholdStep = ({
   };
 
   const handleCheckin = () => {
+    if (sending.current) return;
     const already: string[] = [];
     CheckinHelper.pendingVisits.forEach((pv) => {
       if (pv.visitSessions && pv.visitSessions.length > 0) {
@@ -426,6 +435,8 @@ const HouseholdStep = ({
   };
 
   const doCheckin = () => {
+    if (sending.current) return;
+    sending.current = true;
     setShowDuplicateDialog(false);
     setIsLoading(true);
     setError("");
@@ -441,62 +452,68 @@ const HouseholdStep = ({
     ApiHelper.post(url, CheckinHelper.pendingVisits, "AttendanceApi")
       .then((data) => onComplete(typeof data?.securityCode === "string" ? data.securityCode : undefined))
       .catch((e) => setError(checkinErrorLabel(e)))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        sending.current = false;
+        setIsLoading(false);
+      });
   };
 
   const existingCode = (CheckinHelper.existingVisits as VisitWithCode[])?.find(
     (v) => !!v.securityCode
   )?.securityCode;
 
-  if (isLoading) {
-    return (
-      <PlateSection>
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
-      </PlateSection>
-    );
-  }
-
   const selectedCount = CheckinHelper.pendingVisits.filter((pv) => (pv.visitSessions?.length || 0) > 0).length;
-  const submitLabel = selectedCount === 0
-    ? Locale.label("mobile.screens.completeCheckin")
-    : selectedCount === 1
-      ? Locale.label("mobile.serving.checkInOne")
-      : Locale.label("mobile.serving.checkInPeople").replace("{}", String(selectedCount));
+  const submitLabel = isLoading
+    ? Locale.label("mobile.checkin.checkingIn")
+    : selectedCount === 0
+      ? Locale.label("mobile.screens.completeCheckin")
+      : selectedCount === 1
+        ? Locale.label("mobile.serving.checkInOne")
+        : Locale.label("mobile.serving.checkInPeople").replace("{}", String(selectedCount));
+
+  const members = CheckinHelper.householdMembers || [];
 
   return (
     <>
-      <PlateSection
-        title={Locale.label("mobile.serving.whosHere")}
-        action={existingCode ? (
+      <Box>
+        <PageHead
+          title={service?.name || Locale.label("mobile.checkin.title")}
+          lede={dotLine([service?.campus, allTimes.length === 1 && allTimes[0].name]) || undefined}
+          sx={headSx}
+        />
+        <Box sx={{ mt: "6px" }}><TextLink onClick={onBack} data-testid="checkin-change-service">{Locale.label("mobile.checkin.changeService")}</TextLink></Box>
+      </Box>
+
+      <ListSection title={Locale.label("mobile.checkin.whosHereToday")} testId="checkin-household">
+        {error && <Notice tone="error" testId="checkin-error">{error}</Notice>}
+        {members.length === 0 ? (
+          <Box data-testid="checkin-no-household" sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.screens.noHouseholdMessage")}</QuietEmpty></Box>
+        ) : members.map((m) => renderMember(m))}
+      </ListSection>
+
+      <Button fullWidth variant="contained" size="large" onClick={handleCheckin} disabled={isLoading} data-testid="checkin-submit-button" sx={bigButtonSx}>
+        {submitLabel}
+      </Button>
+
+      <Box data-testid="checkin-code-note" sx={{ bgcolor: tc.goldBg, borderRadius: "16px", p: "12px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+        <Typography sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.text }}>
+          {Locale.label(existingCode ? "mobile.checkin.codeReady" : "mobile.checkin.codeNote")}
+        </Typography>
+        {existingCode && (
           <TextLink onClick={() => onComplete(existingCode)} data-testid="checkin-show-code-button">
             <QrCode2Icon sx={{ fontSize: 18 }} />{Locale.label("mobile.screens.showCheckinCode")}
           </TextLink>
-        ) : undefined}
-      >
-        <Intro>{Locale.label("mobile.screens.selectGroupsSubtitle")}</Intro>
-        {error && <Notice tone="error">{error}</Notice>}
-        {!CheckinHelper.householdMembers || CheckinHelper.householdMembers.length === 0 ? (
-          <QuietEmpty>{Locale.label("mobile.screens.noHouseholdMessage")}</QuietEmpty>
-        ) : (
-          <Box>{CheckinHelper.householdMembers.map((m) => renderMember(m))}</Box>
         )}
-      </PlateSection>
-
-      <PlateSection sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <Button fullWidth variant="contained" size="large" onClick={handleCheckin} data-testid="checkin-submit-button">
-          {submitLabel}
-        </Button>
-        <Button fullWidth variant="outlined" onClick={onBack}>{Locale.label("mobile.components.back")}</Button>
-      </PlateSection>
+      </Box>
 
       <Sheet
         open={showDuplicateDialog}
         onClose={() => setShowDuplicateDialog(false)}
-        title={Locale.label("mobile.screens.alreadyCheckedIn")}
+        title={Locale.label("mobile.checkin.alreadyTitle")}
         maxWidth="xs"
         actions={<>
           <Button variant="outlined" onClick={() => setShowDuplicateDialog(false)}>{Locale.label("mobile.screens.cancel")}</Button>
-          <Button variant="contained" onClick={doCheckin}>{Locale.label("mobile.screens.checkInAgain")}</Button>
+          <Button variant="contained" onClick={doCheckin} data-testid="checkin-again-button">{Locale.label("mobile.checkin.checkInAgain")}</Button>
         </>}
       >
         <Typography>{Locale.label("mobile.screens.alreadyCheckedInBody").replace("{}", duplicateNames.join(", "))}</Typography>
@@ -525,51 +542,61 @@ const CompleteStep = ({ securityCode, onDone }: { securityCode?: string; onDone:
     .filter((p) => p.name);
 
   return (
-    <>
+    <Box data-testid="checkin-complete" sx={{ display: "contents" }}>
+      <PageHead
+        title={securityCode ? Locale.label("mobile.screens.youreCheckedIn") : Locale.label("mobile.checkin.doneTitle")}
+        lede={securityCode ? Locale.label("mobile.screens.showCodeAtStation") : Locale.label("mobile.screens.attendanceSaved")}
+        sx={headSx}
+      />
       {securityCode && (
-        <PlateSection sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "14px", py: "24px" }}>
+        <Box data-testid="checkin-code-card" sx={{ bgcolor: tc.goldBg, borderRadius: "16px", p: "20px 16px", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
           {/* QR codes need a light quiet zone to scan, even in dark mode. */}
-          <Box sx={{ border: `1px solid ${tc.border}`, borderRadius: "10px", p: "16px", bgcolor: "#FFFFFF", lineHeight: 0 }}>
-            <QRCodeSVG value={securityCode} size={184} data-testid="checkin-qr-code" />
+          <Box sx={{ borderRadius: "12px", p: "14px", bgcolor: "#FFFFFF", lineHeight: 0 }}>
+            <QRCodeSVG value={securityCode} size={176} data-testid="checkin-qr-code" />
           </Box>
           <Box sx={{ textAlign: "center" }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 650, letterSpacing: "0.07em", textTransform: "uppercase", color: tc.textSecondary }}>
-              {Locale.label("mobile.serving.securityCode")}
+            <Typography sx={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", color: tc.goldText }}>
+              {Locale.label("mobile.checkin.code")}
             </Typography>
-            <Typography sx={{ fontSize: 40, lineHeight: "48px", fontWeight: 650, letterSpacing: "0.12em", fontVariantNumeric: "tabular-nums", color: tc.text }}>
+            <Typography data-testid="checkin-code" sx={{ fontSize: 40, lineHeight: "48px", fontWeight: 650, letterSpacing: "0.12em", fontVariantNumeric: "tabular-nums", color: tc.text }}>
               {securityCode}
             </Typography>
           </Box>
-        </PlateSection>
+        </Box>
       )}
       {placements.length > 0 && (
-        <PlateSection title={Locale.label("mobile.serving.whereEveryoneIs")}>
-          <RowList>{placements.map((p) => <Row key={p.id} title={p.name} subtitle={p.where} />)}</RowList>
-        </PlateSection>
+        <ListSection title={Locale.label("mobile.serving.whereEveryoneIs")} testId="checkin-placements">
+          <ListCard>{placements.map((p) => <ListRow key={p.id} label={p.name} line={p.where} />)}</ListCard>
+        </ListSection>
       )}
-      {securityCode ? (
-        <PlateSection>
-          <Button fullWidth variant="contained" size="large" onClick={onDone}>{Locale.label("mobile.screens.done")}</Button>
-        </PlateSection>
-      ) : placements.length === 0 && (
-        <PlateSection><QuietEmpty>{Locale.label("mobile.screens.attendanceSaved")}</QuietEmpty></PlateSection>
+      {securityCode && (
+        <Button fullWidth variant="contained" size="large" onClick={onDone} data-testid="checkin-done-button" sx={bigButtonSx}>{Locale.label("mobile.screens.done")}</Button>
       )}
-    </>
+    </Box>
   );
 };
 
 export const CheckinPage = ({ config: _config }: Props) => {
   const context = useContext(UserContext);
   const [step, setStep] = useState<Step>("services");
+  const [service, setService] = useState<ChosenService | null>(null);
   const [groupsMember, setGroupsMember] = useState<PersonInterface | null>(null);
   const [groupsTime, setGroupsTime] = useState<ServiceTimeInterface | null>(null);
   const [securityCode, setSecurityCode] = useState<string>("");
+
+  // Each step starts at the top of the page, like a new screen would.
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    try { window.scrollTo({ top: 0 }); } catch { /* nothing to scroll */ }
+  }, [step]);
 
   const handleCompleteDone = useCallback(() => {
     CheckinHelper.clearData();
     setGroupsMember(null);
     setGroupsTime(null);
     setSecurityCode("");
+    setService(null);
     setStep("services");
   }, []);
 
@@ -604,28 +631,22 @@ export const CheckinPage = ({ config: _config }: Props) => {
   if (!context?.user?.firstName) {
     return (
       <Box>
-        <PageHead title={Locale.label("mobile.screens.signInToCheckIn")} lede={Locale.label("mobile.screens.signInToCheckInMessage")}>
+        <PageHead title={Locale.label("mobile.checkin.signInTitle")} lede={Locale.label("mobile.checkin.signInBody")}>
           <Button variant="contained" component={Link} href="/mobile/login?returnUrl=/mobile/checkin">
-            {Locale.label("mobile.screens.signInToCheckInCta")}
+            {Locale.label("mobile.components.signIn")}
           </Button>
         </PageHead>
       </Box>
     );
   }
 
-  const stepNumber = step === "services" ? 1 : step === "household" ? 2 : 3;
-  const stepName = step === "services"
-    ? Locale.label("mobile.screens.stepService")
-    : step === "household"
-      ? Locale.label("mobile.screens.stepHousehold")
-      : Locale.label("mobile.screens.stepGroups");
-
   let content: React.ReactNode = null;
   if (step === "services") {
-    content = <ServicesStep onSelected={() => setStep("household")} />;
+    content = <ServicesStep onSelected={(chosen) => { setService(chosen); setStep("household"); }} />;
   } else if (step === "household") {
     content = (
       <HouseholdStep
+        service={service}
         onShowGroups={(member, time) => {
           setGroupsMember(member);
           setGroupsTime(time);
@@ -651,18 +672,5 @@ export const CheckinPage = ({ config: _config }: Props) => {
     content = <CompleteStep securityCode={securityCode} onDone={handleCompleteDone} />;
   }
 
-  const complete = step === "complete";
-  const title = complete
-    ? (securityCode ? Locale.label("mobile.screens.youreCheckedIn") : Locale.label("mobile.screens.checkinComplete"))
-    : Locale.label("mobile.screenTitles.checkin");
-  const lede = complete
-    ? (securityCode ? Locale.label("mobile.screens.showCodeAtStation") : Locale.label("mobile.screens.attendanceSaved"))
-    : <span data-testid="checkin-step-indicator">{Locale.label("mobile.screens.checkinStep").replace("{}", String(stepNumber)).replace("{}", stepName)}</span>;
-
-  return (
-    <Box>
-      <PageHead title={title} lede={lede} />
-      <Plate data-testid={complete ? "checkin-complete" : undefined}>{content}</Plate>
-    </Box>
-  );
+  return <Box data-testid="checkin-screen" data-step={step} sx={screenSx}>{content}</Box>;
 };

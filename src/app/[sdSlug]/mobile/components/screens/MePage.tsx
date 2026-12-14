@@ -1,9 +1,11 @@
 "use client";
 
+// Flock & Fund: the member Me screen, built from the Figma design (me 52:186, list row 52:13): who you are, what is
+// coming up, your giving, then every place of yours as a row. Its ?view=upcoming slice is the Events screen (Calendar tab).
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Avatar, Box, Button, IconButton, Skeleton, Typography } from "@mui/material";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
+import { usePathname } from "next/navigation";
+import { Box, Button, IconButton, Skeleton, Typography } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -16,16 +18,19 @@ import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { EnvironmentHelper } from "@/helpers/EnvironmentHelper";
 import { getFirstDayOfWeek } from "@/helpers/firstDayOfWeek";
 import { mobileTheme } from "../mobileTheme";
+import { LoadErrorAlert } from "../LoadErrorAlert";
 import { expandMonthEvents, expandUpcomingEvents, upcomingKindMeta, type UpcomingKind } from "../HomeTeasers";
 import { MonthGrid, eventDayKeys, isoDate, startOfMonth } from "../MonthGrid";
 import { memberGivingYearLimit } from "../../helpers/givingYears";
-import { attendanceSubtitle, attendanceTitle, useMyAttendance, useMyCards, useMyFormSubmissions, useMyGroups, useMyRegistrations, useMyTasks } from "../../helpers/myRecords";
-import { formatRelative, deriveNotificationUrl, getInitials } from "../util";
+import { useMyAttendance, useMyCards, useMyFormSubmissions, useMyGroups, useMyRegistrations, useMyTasks } from "../../helpers/myRecords";
+import { getInitials } from "../util";
 import type { EventRow } from "../group/GroupCalendarTab";
 import { MyTaskSheet, TaskRow } from "./CardSheet";
 import { EventFilterChips, EventRowCard, EventRowSkeleton, EventsEmpty, EventsSections, type EventListItem } from "../EventsList";
 import { ALL_FILTER, MY_GROUPS_FILTER, eventTags, filterEvents, signedUpNames, tagChoices } from "../../helpers/memberEvents";
-import { BigNumber, Eyebrow, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, StatusBadge, TextLink, useSliceView, ViewToggle } from "../kit";
+import { BackVerb, Eyebrow, PageHead, QuietEmpty, RowList, TextLink, personPhoto, useSliceView, ViewToggle } from "../kit";
+import { ListCard, ListRow, ListSection, RoundAvatar, cardSx, headSx, pressSx, screenSx } from "../ListCard";
+import { dotLine, givenInYear, householdLine, visitsSince } from "../../helpers/memberMe";
 
 interface Props {
   config: ConfigurationInterface;
@@ -56,15 +61,6 @@ interface PlanTime {
   teams?: string;
 }
 
-interface NotificationItem {
-  id?: string;
-  message?: string;
-  timeSent?: string | Date;
-  contentType?: string;
-  contentId?: string;
-  triggeredByPersonId?: string;
-}
-
 interface HouseholdMember extends PersonInterface {
   householdRole?: string;
 }
@@ -83,6 +79,7 @@ export const MePage = ({ config }: Props) => {
   const tc = mobileTheme.colors;
   const context = useContext(UserContext);
   const [view, setView] = useSliceView();
+  const pathname = usePathname() || "/mobile/me";
   const loggedIn = !!context?.user?.firstName;
   const personId = context?.person?.id || context?.userChurch?.person?.id;
   const givingEnabled = !!personId;
@@ -103,7 +100,7 @@ export const MePage = ({ config }: Props) => {
     try { localStorage.setItem(UPCOMING_MODE_KEY, mode); } catch { /* storage blocked */ }
   };
 
-  const { data: assignments = [], isLoading: assignmentsLoading } = useQuery<AssignmentInterface[]>({
+  const { data: assignments = [], isLoading: assignmentsLoading, isError: assignmentsError, refetch: refetchAssignments } = useQuery<AssignmentInterface[]>({
     queryKey: ["/assignments/my", "DoingApi", context?.user?.id],
     queryFn: async () => {
       const data = await ApiHelper.get("/assignments/my", "DoingApi");
@@ -150,9 +147,9 @@ export const MePage = ({ config }: Props) => {
     staleTime: 10 * 60 * 1000
   });
 
-  const { data: registrations = [], isLoading: registrationsLoading } = useMyRegistrations(personId, loggedIn);
+  const { data: registrations = [], isLoading: registrationsLoading, isError: registrationsError, refetch: refetchRegistrations } = useMyRegistrations(personId, loggedIn);
 
-  const { data: timeline = [], isLoading: timelineLoading } = useQuery<EventRow[]>({
+  const { data: timeline = [], isLoading: timelineLoading, isError: timelineError, refetch: refetchTimeline } = useQuery<EventRow[]>({
     queryKey: ["/events/timeline"],
     queryFn: async () => {
       const data = await ApiHelper.get("/events/timeline", "ContentApi");
@@ -175,16 +172,6 @@ export const MePage = ({ config }: Props) => {
     staleTime: 5 * 60 * 1000
   });
   const hasBookingCatalog = (bookingCatalog.rooms.length + bookingCatalog.resources.length) > 0;
-
-  const { data: notifications = [] } = useQuery<NotificationItem[]>({
-    queryKey: ["notifications", context?.user?.id],
-    queryFn: async () => {
-      const data = await ApiHelper.get("/notifications/my", "MessagingApi");
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: loggedIn,
-    staleTime: 60 * 1000
-  });
 
   // Same keys and fetchers as ProfileEditPage / GroupsPage / DonatePage so the caches are shared.
   const { data: serverPerson } = useQuery<PersonInterface>({
@@ -297,21 +284,9 @@ export const MePage = ({ config }: Props) => {
     return map;
   }, [fixedItems, timeline, currentMonth]);
 
-  const recentNotifications = useMemo(() => (notifications || []).slice(0, 2), [notifications]);
+  const givingThisYear = useMemo(() => givenInYear(donations, new Date().getFullYear()), [donations]);
 
-  const givingThisYear = useMemo(() => {
-    const year = new Date().getFullYear();
-    const gifts = donations.filter((d) => d.donationDate && DateHelper.toDate(d.donationDate).getFullYear() === year);
-    const currencies = new Set(gifts.map((d) => (d.currency || "usd").toLowerCase()));
-    // Mixed currencies can't be summed without the exchange table, so only the count is shown then.
-    const total = currencies.size === 1 ? gifts.reduce((sum, d) => sum + Number(d.fund?.amount ?? d.amount ?? 0), 0) : null;
-    return { year, count: gifts.length, total, currency: [...currencies][0] || "usd" };
-  }, [donations]);
-
-  const attendedLast90 = useMemo(() => {
-    const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
-    return attendance.filter((r) => r.visitDate && new Date(r.visitDate).getTime() >= cutoff).length;
-  }, [attendance]);
+  const attendedLast90 = useMemo(() => visitsSince(attendance, 90), [attendance]);
 
   const otherHousehold = household.filter((h) => h.id !== personId);
   const activeRegistrations = registrations.filter((r) => r.status !== "cancelled").length;
@@ -327,24 +302,6 @@ export const MePage = ({ config }: Props) => {
       </PageHead>
     );
   }
-
-  const renderItem = (item: UpcomingItem) => (
-    <Row
-      key={item.key}
-      href={item.href}
-      data-testid={`me-item-${item.kind}`}
-      leading={item.photoUrl ? <Box component="img" src={item.photoUrl} alt="" loading="lazy" data-testid="me-item-photo" sx={{ width: 64, height: 36, objectFit: "cover", borderRadius: "6px", flexShrink: 0, display: "block" }} /> : undefined}
-      title={item.title}
-      subtitle={`${item.allDay ? DateHelper.prettyDate(item.date) : DateHelper.prettyDateTime(item.date)}${item.subtitle ? ` · ${item.subtitle}` : ""}`}
-      trailing={<StatusBadge tone={upcomingKindMeta[item.kind].tone}>{Locale.label(upcomingKindMeta[item.kind].label)}</StatusBadge>}
-    />
-  );
-
-  const upcomingList = (items: UpcomingItem[]) => {
-    if (stillLoading) return [0, 1, 2].map((i) => <Skeleton key={i} variant="text" height={44} />);
-    if (items.length === 0) return <QuietEmpty>{Locale.label("mobile.me.nothingUpcoming")}</QuietEmpty>;
-    return <RowList>{items.map(renderItem)}</RowList>;
-  };
 
   const myGroupIds = new Set(groups.map((g) => g.id));
   const toListItem = (item: UpcomingItem): EventListItem => ({
@@ -447,138 +404,158 @@ export const MePage = ({ config }: Props) => {
   const name = context?.person?.name?.display || [context?.user?.firstName, context?.user?.lastName].filter(Boolean).join(" ");
   const photoUrl = context?.person?.photo ? PersonHelper.getPhotoUrl(context.person) : undefined;
   const membership = serverPerson?.membershipStatus || context?.person?.membershipStatus;
+  const peopleWords = { one: Locale.label("mobile.community.peopleCountOne"), many: Locale.label("mobile.community.peopleCount") };
+  const lastName = serverPerson?.name?.last || context?.person?.name?.last || context?.user?.lastName;
 
-  const identity = (
-    <Box sx={{ px: { xs: "16px", md: 0 } }}>
-      <Avatar src={photoUrl} alt={name} sx={{ width: 72, height: 72, bgcolor: tc.chip, color: tc.onChip, fontSize: 26, fontWeight: 600 }}>
-        {getInitials({ name: { first: context?.user?.firstName, last: context?.user?.lastName } })}
-      </Avatar>
-      <PageHead title={name} lede={membership || undefined} sx={{ px: 0, pt: "14px" }}>
-        <Button variant="contained" component={Link} href="/mobile/profileEdit" data-testid="me-shortcut-profileEdit">
-          {Locale.label("mobile.components.editProfile")}
-        </Button>
-        <Button variant="outlined" component={Link} href="/mobile/notificationPrefs" startIcon={<SettingsOutlinedIcon />} data-testid="me-shortcut-notificationPrefs">
-          {Locale.label("mobile.me.settings")}
-        </Button>
-      </PageHead>
-    </Box>
+  // My household: the people I share a household with, each opening their page, and the way to change it.
+  if (view === "household") {
+    return (
+      <Box data-testid="me-household" sx={screenSx}>
+        <Box>
+          <BackVerb label={Locale.label("mobile.me.backToMe")} href={pathname} />
+          <PageHead title={Locale.label("mobile.me.myHousehold")} lede={householdLine(lastName, household.length, Locale.label("mobile.me.householdOf"), peopleWords) || undefined} sx={headSx} />
+        </Box>
+        {otherHousehold.length === 0
+          ? <Box sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.me.noHousehold")}</QuietEmpty></Box>
+          : (
+            <ListCard>
+              {otherHousehold.map((h) => (
+                <ListRow
+                  key={h.id}
+                  href={`/mobile/community/${h.id}`}
+                  data-testid="me-household-row"
+                  leading={<RoundAvatar src={personPhoto(h)} initials={getInitials(h)} />}
+                  label={h.name?.display || Locale.label("mobile.components.unknown")}
+                  line={h.householdRole || Locale.label("mobile.details.householdMember")}
+                  chevron
+                />
+              ))}
+            </ListCard>
+          )}
+        <Box><Button variant="outlined" component={Link} href="/mobile/profileEdit" data-testid="me-household-manage">{Locale.label("mobile.me.manageHousehold")}</Button></Box>
+      </Box>
+    );
+  }
+
+  const whenLine = (item: UpcomingItem) => {
+    const day = item.date.toLocaleDateString(DateHelper.locale, { weekday: "long", month: "long", day: "numeric" });
+    const time = item.allDay ? "" : item.date.toLocaleTimeString(DateHelper.locale, { hour: "numeric", minute: "2-digit" });
+    return dotLine([day, time, item.subtitle]);
+  };
+
+  const teasers = upcoming.slice(0, TEASER_COUNT);
+  // Saying "nothing coming up" when the list simply did not load would be untrue.
+  const upcomingFailed = !stillLoading && teasers.length === 0 && (assignmentsError || registrationsError || timelineError);
+  const comingUp = (
+    <ListCard data-testid="me-upcoming">
+      {stillLoading && <Box sx={{ p: "12px" }}><Skeleton variant="text" width="35%" /><Skeleton variant="text" width="70%" /><Skeleton variant="text" width="55%" /></Box>}
+      {upcomingFailed && <Box sx={{ p: "12px" }}><LoadErrorAlert onRetry={() => { refetchAssignments(); refetchRegistrations(); refetchTimeline(); }} /></Box>}
+      {!stillLoading && !upcomingFailed && teasers.length === 0 && (
+        <Box sx={{ p: "12px" }}>
+          <Typography sx={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", color: tc.goldText }}>{Locale.label("mobile.me.comingUp")}</Typography>
+          <QuietEmpty>{Locale.label("mobile.me.nothingUpcoming")}</QuietEmpty>
+        </Box>
+      )}
+      {!stillLoading && teasers.map((item, i) => (
+        <Box key={item.key} component={Link} href={item.href} data-testid={`me-item-${item.kind}`} sx={{ ...pressSx, display: "flex", alignItems: "center", gap: "8px", p: "12px", minHeight: 48, boxSizing: "border-box", textDecoration: "none", color: "inherit" }}>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Typography component="span" sx={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", color: tc.goldText }}>
+              {item.kind === "serving" && i === 0 ? Locale.label("mobile.me.servingNext") : Locale.label(upcomingKindMeta[item.kind].label)}
+            </Typography>
+            <Typography component="span" sx={{ fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.text, overflowWrap: "anywhere" }}>{item.title}</Typography>
+            <Typography component="span" sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary, overflowWrap: "anywhere" }}>{whenLine(item)}</Typography>
+          </Box>
+          {item.photoUrl && <Box component="img" src={item.photoUrl} alt="" loading="lazy" data-testid="me-item-photo" sx={{ width: 64, height: 36, objectFit: "cover", borderRadius: "6px", flex: "none", display: "block" }} />}
+        </Box>
+      ))}
+      {!stillLoading && upcoming.length > TEASER_COUNT && <ListRow onClick={() => setView("upcoming")} data-testid="me-upcoming-all" label={Locale.label("mobile.me.allUpcoming")} chevron />}
+    </ListCard>
+  );
+
+  const giftsLabel = (n: number) => (n === 1 ? Locale.label("mobile.giving.giftCountOne") : Locale.label("mobile.giving.giftCount")).replace("{}", String(n));
+  // The church decides which years of giving members see; a hidden current year takes giving off this screen, as before.
+  const showGiving = givingEnabled && memberGivingYearLimit(config?.appearance as Record<string, unknown>) >= givingThisYear.year;
+  const canGiveOnline = config?.allowDonations !== false;
+
+  const taskCard = (title: string, tasks: TaskInterface[], testId: string, allLabel: string, allTestId: string) => tasks.length > 0 && (
+    <ListSection title={title} testId={testId} action={tasks.length > TEASER_COUNT ? <TextLink href="/mobile/myTasks" data-testid={allTestId}>{allLabel}</TextLink> : undefined}>
+      <Box sx={{ ...cardSx, px: "12px" }}>
+        <RowList>{tasks.slice(0, TEASER_COUNT).map((t) => <TaskRow key={t.id} task={t} onOpen={setOpenTask} />)}</RowList>
+      </Box>
+    </ListSection>
   );
 
   return (
-    <Box sx={{ pb: "24px" }}>
-      <RecordLayout identity={identity}>
-        <Plate>
-          <PlateSection title={Locale.label("mobile.me.upcoming")} action={upcoming.length > TEASER_COUNT ? <TextLink data-testid="me-upcoming-all" onClick={() => setView("upcoming")}>{Locale.label("mobile.me.allUpcoming")}</TextLink> : undefined}>
-            {upcomingList(upcoming.slice(0, TEASER_COUNT))}
-          </PlateSection>
+    <Box data-testid="me-page" sx={screenSx}>
+      <Box data-testid="me-profile" sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <RoundAvatar src={photoUrl} initials={getInitials({ name: { first: context?.user?.firstName, last: context?.user?.lastName } })} size={64} strong />
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
+          <Typography component="h1" sx={{ fontSize: 20, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.2px", color: tc.text, overflowWrap: "anywhere" }}>{name}</Typography>
+          <Typography data-testid="me-profile-line" sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary, overflowWrap: "anywhere" }}>
+            {dotLine([membership, householdLine(lastName, household.length, Locale.label("mobile.me.householdOf"), peopleWords)])}
+          </Typography>
+        </Box>
+      </Box>
 
-          {myCards.length > 0 && (
-            <PlateSection data-testid="me-cards-section" title={Locale.label("mobile.me.myCards")} action={myCards.length > TEASER_COUNT ? <TextLink href="/mobile/myTasks" data-testid="me-cards-all">{Locale.label("mobile.me.allCards")}</TextLink> : undefined}>
-              <RowList>{myCards.slice(0, TEASER_COUNT).map((t) => <TaskRow key={t.id} task={t} onOpen={setOpenTask} />)}</RowList>
-            </PlateSection>
-          )}
+      {comingUp}
 
-          {myTasks.length > 0 && (
-            <PlateSection data-testid="me-tasks-section" title={Locale.label("mobile.me.myTasks")} action={myTasks.length > TEASER_COUNT ? <TextLink href="/mobile/myTasks" data-testid="me-tasks-all">{Locale.label("mobile.me.allTasks")}</TextLink> : undefined}>
-              <RowList>{myTasks.slice(0, TEASER_COUNT).map((t) => <TaskRow key={t.id} task={t} onOpen={setOpenTask} />)}</RowList>
-            </PlateSection>
-          )}
+      {taskCard(Locale.label("mobile.me.myCards"), myCards, "me-cards-section", Locale.label("mobile.me.allCards"), "me-cards-all")}
+      {taskCard(Locale.label("mobile.me.myTasks"), myTasks, "me-tasks-section", Locale.label("mobile.me.allTasks"), "me-tasks-all")}
 
-          {otherHousehold.length > 0 && (
-            <PlateSection title={Locale.label("mobile.screens.tabHousehold")} action={<TextLink href="/mobile/profileEdit">{Locale.label("mobile.screens.tabManage")}</TextLink>}>
-              <PillRow>
-                {otherHousehold.map((h) => (
-                  <Pill key={h.id} href={`/mobile/community/${h.id}`} qualifier={h.householdRole ? `· ${h.householdRole}` : undefined}>
-                    {h.name?.display || Locale.label("mobile.components.unknown")}
-                  </Pill>
-                ))}
-              </PillRow>
-            </PlateSection>
-          )}
-
-          <PlateSection title={Locale.label("mobile.screenTitles.myGroups")} action={<TextLink href="/mobile/groups">{Locale.label("mobile.me.allGroups")}</TextLink>}>
-            {groups.length === 0
-              ? <QuietEmpty>{Locale.label("mobile.me.noGroups")}</QuietEmpty>
-              : (
-                <PillRow>
-                  {groups.slice(0, 8).map((g) => <Pill key={g.id} href={`/mobile/groups/${g.id}`}>{g.name}</Pill>)}
-                </PillRow>
-              )}
-          </PlateSection>
-
-          {givingEnabled && memberGivingYearLimit(config?.appearance as Record<string, unknown>) >= givingThisYear.year && (
-            <PlateSection title={Locale.label("mobile.screenTitles.donation")} action={<TextLink href="/mobile/donate" data-testid="me-shortcut-donate">{Locale.label("mobile.screens.tabHistory")}</TextLink>}>
-              {givingThisYear.count === 0
-                ? <QuietEmpty>{Locale.label("mobile.me.noGiftsThisYear").replace("{}", String(givingThisYear.year))}</QuietEmpty>
-                : (
-                  <BigNumber caption={Locale.label(givingThisYear.count === 1 ? "mobile.me.givenThisYearOne" : "mobile.me.givenThisYear").replace("{0}", String(givingThisYear.year)).replace("{1}", String(givingThisYear.count))}>
-                    {givingThisYear.total !== null ? CurrencyHelper.formatCurrencyWithLocale(givingThisYear.total, givingThisYear.currency) : givingThisYear.count}
-                  </BigNumber>
+      {showGiving && (
+        <Box data-testid="me-giving-summary" sx={{ bgcolor: tc.goldBg, borderRadius: "16px", p: "12px", display: "flex", flexDirection: "column", gap: "2px" }}>
+          <Typography sx={{ fontSize: 13, lineHeight: "18px", fontWeight: 500, color: tc.textSecondary }}>{Locale.label("mobile.giving.givenIn").replace("{}", String(givingThisYear.year))}</Typography>
+          {givingThisYear.count === 0
+            ? <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.text }}>{Locale.label("mobile.me.noGiftsThisYear").replace("{}", String(givingThisYear.year))}</Typography>
+            : (
+              <>
+                {givingThisYear.total !== null && (
+                  <Typography data-testid="me-giving-total" sx={{ fontSize: 20, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.2px", fontVariantNumeric: "tabular-nums", color: tc.text }}>
+                    {CurrencyHelper.formatCurrencyWithLocale(givingThisYear.total, givingThisYear.currency)}
+                  </Typography>
                 )}
-            </PlateSection>
-          )}
+                <Typography sx={{ fontSize: givingThisYear.total === null ? 15 : 13, lineHeight: givingThisYear.total === null ? "22px" : "18px", fontWeight: 500, color: givingThisYear.total === null ? tc.text : tc.textSecondary }}>{giftsLabel(givingThisYear.count)}</Typography>
+              </>
+            )}
+        </Box>
+      )}
 
-          <PlateSection title={Locale.label("mobile.me.myForms")} action={<TextLink href="/mobile/myForms" data-testid="me-shortcut-myForms">{Locale.label("mobile.me.allForms")}</TextLink>}>
-            {formsLoading
-              ? [0, 1].map((i) => <Skeleton key={i} variant="text" height={44} />)
-              : formSubmissions.length === 0
-                ? <QuietEmpty>{Locale.label("mobile.me.noForms")}</QuietEmpty>
-                : (
-                  <RowList>
-                    {formSubmissions.slice(0, TEASER_COUNT).map((s) => (
-                      <Row key={s.id} href="/mobile/myForms" data-testid="me-form-row" title={s.form?.name || Locale.label("mobile.me.form")} subtitle={s.submissionDate ? DateHelper.prettyDate(new Date(s.submissionDate)) : undefined} />
-                    ))}
-                  </RowList>
-                )}
-          </PlateSection>
+      {showGiving && (
+        <ListCard data-testid="me-giving-rows">
+          <ListRow href="/mobile/donate" data-testid="me-shortcut-donate" label={Locale.label("mobile.me.myGiving")} value={givingThisYear.count > 0 ? giftsLabel(givingThisYear.count) : undefined} chevron />
+          {canGiveOnline && <ListRow href="/mobile/donate?view=manage" data-testid="me-row-monthly" label={Locale.label("mobile.giving.monthlyGift")} chevron />}
+          <ListRow href="/mobile/donate?view=history" data-testid="me-row-statement" label={Locale.label("mobile.me.givingStatement")} value={String(givingThisYear.year)} chevron />
+        </ListCard>
+      )}
 
-          <PlateSection title={Locale.label("mobile.me.myAttendance")} action={<TextLink href="/mobile/myAttendance" data-testid="me-shortcut-myAttendance">{Locale.label("mobile.screens.tabHistory")}</TextLink>}>
-            {attendanceLoading
-              ? [0, 1].map((i) => <Skeleton key={i} variant="text" height={44} />)
-              : attendance.length === 0
-                ? <QuietEmpty>{Locale.label("mobile.me.noAttendance")}</QuietEmpty>
-                : (
-                  <>
-                    <Typography sx={{ fontSize: 15, color: tc.text }}>
-                      {Locale.label(attendedLast90 === 1 ? "mobile.me.attendedLast90One" : "mobile.me.attendedLast90").replace("{}", String(attendedLast90))}
-                    </Typography>
-                    <RowList>
-                      {attendance.slice(0, TEASER_COUNT).map((r, idx) => (
-                        <Row key={idx} href="/mobile/myAttendance" data-testid="me-attendance-row" title={attendanceTitle(r, groups)} subtitle={attendanceSubtitle(r, groups)} />
-                      ))}
-                    </RowList>
-                  </>
-                )}
-          </PlateSection>
+      <ListCard data-testid="me-life-rows">
+        <ListRow href="/mobile/groups" data-testid="me-row-groups" label={Locale.label("mobile.groups.myGroups")} value={groups.length > 0 ? String(groups.length) : undefined} chevron />
+        {otherHousehold.length > 0 && <ListRow onClick={() => setView("household")} data-testid="me-row-household" label={Locale.label("mobile.me.myHousehold")} value={peopleWords.many.replace("{}", String(household.length))} chevron />}
+        <ListRow href="/mobile/registrations" data-testid="me-shortcut-registrations" label={Locale.label("mobile.me.mySignUps")} value={activeRegistrations > 0 ? String(activeRegistrations) : undefined} chevron />
+        <ListRow href="/mobile/myAttendance" data-testid="me-shortcut-myAttendance" label={Locale.label("mobile.me.myAttendanceRow")} value={!attendanceLoading && attendedLast90 > 0 ? Locale.label("mobile.me.inLast90").replace("{}", String(attendedLast90)) : undefined} chevron />
+        <ListRow href="/mobile/myForms" data-testid="me-shortcut-myForms" label={Locale.label("mobile.me.myFormsRow")} value={!formsLoading && formSubmissions.length > 0 ? String(formSubmissions.length) : undefined} chevron />
+        {hasBookingCatalog && <ListRow href="/mobile/myRequests" data-testid="me-shortcut-myRequests" label={Locale.label("mobile.me.myRequestsRow")} chevron />}
+        {hasBookingCatalog && <ListRow href="/mobile/requestEvent" data-testid="me-shortcut-requestEvent" label={Locale.label("mobile.me.requestEventRow")} chevron />}
+      </ListCard>
 
-          <PlateSection title={Locale.label("mobile.me.requestsAndRegistrations")}>
-            <Typography sx={{ fontSize: 15, color: tc.text }}>
-              {Locale.label(activeRegistrations === 1 ? "mobile.me.registrationCountOne" : "mobile.me.registrationCount").replace("{}", String(activeRegistrations))}
-            </Typography>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px 20px", mt: "8px" }}>
-              <TextLink href="/mobile/registrations" data-testid="me-shortcut-registrations">{Locale.label("mobile.screenTitles.registrations")}</TextLink>
-              {hasBookingCatalog && <TextLink href="/mobile/myRequests" data-testid="me-shortcut-myRequests">{Locale.label("mobile.me.myRequests")}</TextLink>}
-              {hasBookingCatalog && <TextLink href="/mobile/requestEvent" data-testid="me-shortcut-requestEvent">{Locale.label("mobile.me.requestEvent")}</TextLink>}
-            </Box>
-          </PlateSection>
+      <ListCard data-testid="me-inbox-rows">
+        <ListRow href="/mobile/notifications" data-testid="me-row-inbox" label={Locale.label("mobile.inbox.title")} chevron />
+        <ListRow href="/mobile/messages" data-testid="me-shortcut-messages" label={Locale.label("mobile.screenTitles.messages")} chevron />
+        <ListRow href="/mobile/notificationPrefs" data-testid="me-shortcut-notificationPrefs" label={Locale.label("mobile.me.notificationSettings")} chevron />
+      </ListCard>
 
-          <PlateSection title={Locale.label("mobile.inbox.title")} action={<TextLink href="/mobile/notifications">{Locale.label("mobile.me.openInbox")}</TextLink>}>
-            {recentNotifications.length === 0
-              ? <QuietEmpty>{Locale.label("mobile.components.noNotifications")}</QuietEmpty>
-              : (
-                <RowList>
-                  {recentNotifications.map((n, idx) => {
-                    const href = deriveNotificationUrl(n);
-                    return <Row key={n.id || `n-${idx}`} href={href} title={n.message || ""} subtitle={formatRelative(n.timeSent)} />;
-                  })}
-                </RowList>
-              )}
-            <Box sx={{ mt: "8px" }}>
-              <TextLink href="/mobile/messages" data-testid="me-shortcut-messages">{Locale.label("mobile.screenTitles.messages")}</TextLink>
-            </Box>
-          </PlateSection>
-        </Plate>
-      </RecordLayout>
+      <ListCard data-testid="me-account-rows">
+        <ListRow href="/mobile/profileEdit" data-testid="me-shortcut-profileEdit" label={Locale.label("mobile.me.personalDetails")} chevron />
+        {showGiving && canGiveOnline && <ListRow href="/mobile/donate?view=manage" data-testid="me-row-waysToPay" label={Locale.label("mobile.me.waysToPay")} chevron />}
+        <ListRow href="/mobile/community" data-testid="me-row-directory" label={Locale.label("mobile.screenTitles.directory")} chevron />
+      </ListCard>
+
+      {/* Plain anchor, not a client Link: sign-out should reload and drop every kept-alive screen. */}
+      <Box sx={{ display: "flex", justifyContent: "center" }}>
+        <Box component="a" href="/mobile/logout" data-testid="me-sign-out" sx={{ minHeight: 44, minWidth: 44, px: "16px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 15, lineHeight: "22px", fontWeight: 600, color: tc.error, textDecoration: "none", borderRadius: "999px", "&:hover": { textDecoration: "underline" }, "&:focus-visible": { outline: `2px solid ${tc.primary}`, outlineOffset: 2 } }}>
+          {Locale.label("mobile.more.signOut")}
+        </Box>
+      </Box>
       <MyTaskSheet task={openTask} onClose={() => setOpenTask(null)} />
     </Box>
   );
