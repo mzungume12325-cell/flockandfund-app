@@ -71,7 +71,8 @@ const MobileShellInner = ({ config, children }: Props) => {
         <Box ref={screenRef} data-testid="screen-fade">{children}</Box>
       </Box>
 
-      <MobileTabBar links={links} signedIn={!!jwt} />
+      {/* No bottom bar before sign-in, unless the church keeps an open Home. */}
+      {(jwt || (config?.appearance as { mobileHideSignInPrompt?: string } | undefined)?.mobileHideSignInPrompt === "true") && <MobileTabBar links={links} signedIn={!!jwt} />}
     </Box>
   );
 };

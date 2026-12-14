@@ -207,9 +207,14 @@ export const DashboardPage = ({ config }: Props) => {
     : (
       <PageHead title={Locale.label("mobile.dashboard.welcome")} lede={hideSignInPrompt ? dateLine : signInPrompt}>
         {!hideSignInPrompt && (
-          <Button variant="contained" component={Link} href="/mobile/login?returnUrl=%2Fmobile%2Fdashboard">
-            {Locale.label("mobile.components.signIn")}
-          </Button>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <Button variant="contained" component={Link} href="/mobile/login?returnUrl=%2Fmobile%2Fdashboard" data-testid="home-sign-in">
+              {Locale.label("mobile.components.signIn")}
+            </Button>
+            <Button variant="outlined" component={Link} href="/mobile/login?action=register&returnUrl=%2Fmobile%2Fdashboard" data-testid="home-create-account">
+              {Locale.label("mobile.dashboard.createAccount")}
+            </Button>
+          </Box>
         )}
       </PageHead>
     );
@@ -356,6 +361,25 @@ export const DashboardPage = ({ config }: Props) => {
   const formsSection = homeForms && formSubmissions.length > 0 && <FormsTeaser submissions={formSubmissions} />;
   const checkinLink = allLinks.find((l) => l.linkType === "checkin");
   const nextUp = signedIn && !desktop && <NextUpHero event={events[0]} checkinHref={checkinLink ? "/mobile/checkin" : undefined} />;
+  // Before sign-in Home stays quiet (Luca, 2026-12-14): the welcome, sign in, and the few things a visitor needs.
+  // A church that switched the sign-in prompt off wants an open Home, so it keeps the full one.
+  if (!signedIn && !hideSignInPrompt) {
+    const visitorLinks = ["donation", "stream", "sermons"].map((type) => allLinks.find((l) => l.linkType === type && linkTarget(l))).filter((l): l is LinkInterface => !!l);
+    return (
+      <Box data-testid="home-signed-out">
+        {announcementBar}
+        {head}
+        {visitorLinks.length > 0 && (
+          <Plate>
+            <PlateSection title={Locale.label("mobile.dashboard.visiting")}>
+              <RowList>{visitorLinks.map(renderLinkRow)}</RowList>
+            </PlateSection>
+          </Plate>
+        )}
+      </Box>
+    );
+  }
+
   const cards = [
     banner, newsSection, tileSection, moreSection, sermonSection, verseSection, servingSection, tasksSection, groupsSection, eventsSection, attendanceSection, formsSection
   ];
