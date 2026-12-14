@@ -114,6 +114,16 @@ export const Shortcuts = ({ links }: { links: LinkInterface[] }) => {
   );
 };
 
+// A way to give, always on Home. No totals here (Luca, 2026-12-14): what someone has given is not the point of this screen.
+export const GiveStrip = ({ churchName }: { churchName?: string }) => (
+  <Box data-testid="home-give-strip" sx={{ mx: { xs: "16px", md: 0 }, pl: "16px", pr: "12px", py: "12px", borderRadius: "16px", bgcolor: tc.goldBg, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+    <Typography sx={{ fontSize: 15, lineHeight: "21px", fontWeight: 500, color: tc.text, minWidth: 0 }}>
+      {churchName ? Locale.label("mobile.dashboard.giveTo").replace("{}", churchName) : Locale.label("mobile.giving.give")}
+    </Typography>
+    <Button variant="contained" component={Link} href="/mobile/donate?view=give" data-testid="home-give" sx={{ flex: "none" }}>{Locale.label("mobile.giving.give")}</Button>
+  </Box>
+);
+
 // Month over day, as on a wall calendar. Stands where an event has no picture.
 export const DateBlock = ({ date }: { date: Date }) => (
   <Box aria-hidden sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: "12px", bgcolor: tc.goldBg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>

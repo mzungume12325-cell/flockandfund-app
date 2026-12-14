@@ -22,6 +22,8 @@ import { GroupResourcesTab, ResourceRow, isHttpUrl, useGroupResources } from "..
 import { GroupChatModal, type ChatSubTab } from "../group/GroupChatModal";
 import { CreateEventModal } from "../group/CreateEventModal";
 import { GroupPlansTab } from "../group/GroupPlansTab";
+import { GroupSetList } from "../group/GroupSetList";
+import { GroupWeeklyCheckin } from "../group/GroupWeeklyCheckin";
 import { GroupLessonTakeHome } from "../group/GroupLessonTakeHome";
 import { GroupMuteSwitch } from "../group/GroupMuteSwitch";
 import { GroupFormsList, GroupFormsTab, useGroupFormAnswers, useLinkedForms } from "../group/GroupFormsTab";
@@ -500,6 +502,8 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
           <GroupNextEvent groupId={groupId} isMember={isMember} />
         </PlateSection>
       )}
+      {groupId && <GroupWeeklyCheckin groupId={groupId} isMember={isMember} canManage={canEditResources} on={!!(groupData as { selfCheckin?: boolean } | null)?.selfCheckin} onChanged={refreshSessions} />}
+      {isMember && planTeaser && <GroupSetList planId={planTeaser.p.id} planName={planTeaser.p.name} date={planTeaser.d} />}
       <GroupLessonTakeHome isMember={isMember} plans={groupPlans} />
       {showMeetings && (
         <PlateSection title={Locale.label("mobile.group.meetings")} action={meetingsAction}>
