@@ -400,7 +400,7 @@ export const GroupChatModal = ({
             {!isMine && (
               <Box sx={{ width: 32, flex: "none", pt: showName ? "22px" : 0 }}>
                 {showName && (profileHref
-                  ? <Box component={Link} href={profileHref} aria-label={name || undefined} data-testid="group-chat-sender-avatar" sx={{ display: "block", borderRadius: "50%" }}><PersonAvatar name={name} src={photo || undefined} size={32} /></Box>
+                  ? <Box component={Link} href={profileHref} aria-label={name || undefined} data-testid="group-chat-sender-avatar" sx={{ display: "block", borderRadius: "50%", textDecoration: "none", color: "inherit" }}><PersonAvatar name={name} src={photo || undefined} size={32} /></Box>
                   : <PersonAvatar name={name} src={photo || undefined} size={32} />)}
               </Box>
             )}
@@ -454,12 +454,12 @@ export const GroupChatModal = ({
                   </Box>
                 ))}
                 {m.id && (
-                  <IconButton size="small" aria-label={Locale.label("mobile.group.addReaction")} onClick={(e) => setReactAnchor({ el: e.currentTarget, message: m })} data-testid={`react-add-${m.id}`} sx={{ p: "2px", color: tc.textSecondary }}>
+                  <IconButton size="small" aria-label={Locale.label("mobile.group.addReaction")} onClick={(e) => setReactAnchor({ el: e.currentTarget, message: m })} data-testid={`react-add-${m.id}`} sx={{ p: "11px", m: "-9px", color: tc.textSecondary }}>
                     <AddReactionOutlinedIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 )}
                 {showActions && (
-                  <IconButton size="small" aria-label={Locale.label("mobile.group.messageActions")} onClick={(e) => setMenuAnchor({ el: e.currentTarget, message: m })} data-testid={`message-actions-${m.id}`} sx={{ p: "2px", color: tc.textSecondary }}>
+                  <IconButton size="small" aria-label={Locale.label("mobile.group.messageActions")} onClick={(e) => setMenuAnchor({ el: e.currentTarget, message: m })} data-testid={`message-actions-${m.id}`} sx={{ p: "11px", m: "-9px", color: tc.textSecondary }}>
                     <MoreVertIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 )}
@@ -512,7 +512,7 @@ export const GroupChatModal = ({
       onClose={onClose}
       fullScreen
       aria-labelledby={titleId}
-      PaperProps={{ sx: { bgcolor: tc.background, backgroundImage: "none", display: "flex", flexDirection: "column", overflow: "hidden" } }}
+      PaperProps={{ sx: { outline: "none", bgcolor: tc.background, backgroundImage: "none", display: "flex", flexDirection: "column", overflow: "hidden" } }}
     >
       <Box sx={{ bgcolor: tc.surface, borderBottom: `1px solid ${tc.border}`, pt: mobileTheme.safe.top }}>
         <Box sx={{ ...column, px: "4px", display: "flex", alignItems: "center", gap: "4px", minHeight: 56 }}>

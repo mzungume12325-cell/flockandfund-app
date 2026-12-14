@@ -72,7 +72,10 @@ const linkSx = (danger?: boolean): SxProps<Theme> => ({
   textDecoration: "none",
   background: "none",
   border: 0,
-  p: 0,
+  // A finger needs about 44px. The padding is taken back as margin so the layout does not move.
+  px: 0,
+  py: "12px",
+  my: "-12px",
   display: "inline-flex",
   alignItems: "center",
   gap: "6px",

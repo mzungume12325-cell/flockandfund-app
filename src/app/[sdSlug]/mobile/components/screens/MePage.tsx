@@ -23,7 +23,7 @@ import { attendanceSubtitle, attendanceTitle, useMyAttendance, useMyCards, useMy
 import { formatRelative, deriveNotificationUrl, getInitials } from "../util";
 import type { EventRow } from "../group/GroupCalendarTab";
 import { MyTaskSheet, TaskRow } from "./CardSheet";
-import { BackVerb, BigNumber, Eyebrow, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, StatusBadge, TextLink, useSliceView, ViewToggle } from "../kit";
+import { BigNumber, Eyebrow, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, StatusBadge, TextLink, useSliceView, ViewToggle } from "../kit";
 
 interface Props {
   config: ConfigurationInterface;
@@ -331,7 +331,8 @@ export const MePage = ({ config }: Props) => {
     const selectedItems = monthItemsByDate[selected] || [];
     return (
       <Box sx={{ pb: "24px" }}>
-        <BackVerb label={Locale.label("mobile.me.backToMe")} onClick={() => setView("")} />
+        {/* A main tab of its own (Calendar), so it carries its own heading instead of a way back to Me. */}
+        <PageHead title={Locale.label("mobile.components.calendar")} />
         <Plate>
           <PlateSection
             title={Locale.label("mobile.me.upcoming")}

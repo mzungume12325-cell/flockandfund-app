@@ -265,6 +265,9 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
         ".mobileAppRoot a.kit-row, .mobileAppRoot button.kit-row": { transition: "background-color 160ms ease" },
         ".mobileAppRoot a.kit-row:active, .mobileAppRoot button.kit-row:active": { backgroundColor: vars["--mb-surface-variant"] },
         ".mobileAppRoot .kit-plate": { transition: "border-color 180ms ease, background-color 180ms ease" },
+        // The shared giving form brings its own link blue and an orange Cancel; bring both into our colours.
+        ".mobileAppRoot button.text-decoration": { color: "var(--mb-link) !important", textDecoration: "none !important", fontWeight: 600, fontSize: 14, background: "none", border: 0, padding: "12px 0", margin: "-6px 0", cursor: "pointer" },
+        ".mobileAppRoot .MuiButton-textWarning": { color: "var(--mb-text-secondary)" },
         "@media (prefers-reduced-motion: reduce)": { "*, *::before, *::after": { transitionDuration: "0.01ms !important", animationDuration: "0.01ms !important" } },
         ...darkInputStyles
       }}
