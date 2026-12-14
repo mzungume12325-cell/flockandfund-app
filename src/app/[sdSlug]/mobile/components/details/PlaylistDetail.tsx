@@ -1,17 +1,19 @@
 "use client";
 
+// Flock & Fund: one sermon series in the member app, in the look of the Sermons screen (Figma sermons 55:369, list row 52:13).
 import React from "react";
 import Link from "next/link";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { useQuery } from "@tanstack/react-query";
-import type { PlaylistInterface, SermonInterface } from "@churchapps/helpers";
+import { DateHelper, type PlaylistInterface, type SermonInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
-import { formatDate } from "../util";
-import { PageHead, Plate, PlateSection, QuietEmpty, RowList, TextLink } from "../kit";
-import { MediaFrame, SermonRow, sermonHref } from "../SermonCard";
+import { PageHead, QuietEmpty } from "../kit";
+import { ListCard, ListSection, Notice, cardSx, headSx, screenSx } from "../ListCard";
+import { monthDay } from "../../helpers/memberSermons";
+import { MediaFrame, PlayDot, SermonRow, sermonHref } from "../SermonCard";
 
 interface Props {
   id: string;
@@ -73,83 +75,75 @@ export const PlaylistDetail = ({ id, config }: Props) => {
 
   if (hasError) {
     return (
-      <Box>
-        <PageHead title={Locale.label("mobile.details.unableToLoadPlaylist")} lede={Locale.label("mobile.details.checkConnection")}>
-          <Button variant="contained" onClick={handleRetry}>{Locale.label("mobile.details.retry")}</Button>
-        </PageHead>
+      <Box data-testid="series-screen" sx={screenSx}>
+        <PageHead title={Locale.label("mobile.details.sermonSeries")} sx={headSx} />
+        <Box data-testid="series-load-error" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
+          <Notice tone="error">{Locale.label("mobile.sermons.seriesLoadError")}</Notice>
+          <Button variant="contained" data-testid="series-retry" onClick={handleRetry}>{Locale.label("mobile.sermons.tryAgain")}</Button>
+        </Box>
       </Box>
     );
   }
 
   if (playlist === undefined) {
     return (
-      <Box>
-        <Box sx={{ px: { xs: "12px", md: 0 }, pb: "16px" }}>
-          <Skeleton variant="rounded" sx={{ width: "100%", maxWidth: 720, height: "auto", aspectRatio: "16 / 9", borderRadius: "10px" }} />
-        </Box>
-        <PageHead title={<Skeleton variant="text" width="60%" />} />
+      <Box data-testid="series-screen" sx={screenSx}>
+        <Skeleton variant="rounded" sx={{ width: "100%", maxWidth: 720, height: "auto", aspectRatio: "16 / 9", borderRadius: "16px" }} />
+        <PageHead title={<Skeleton variant="text" width="60%" />} sx={headSx} />
       </Box>
     );
   }
 
   if (playlist === null) {
     return (
-      <Box>
-        <PageHead title={Locale.label("mobile.details.playlistNotFound")} lede={Locale.label("mobile.details.playlistNotFoundDescription")}>
-          <TextLink href="/mobile/sermons">{Locale.label("mobile.details.backToSermons")}</TextLink>
-        </PageHead>
+      <Box data-testid="series-screen" sx={screenSx}>
+        <PageHead title={Locale.label("mobile.sermons.seriesNotFound")} sx={headSx} />
+        <Box data-testid="series-not-found" sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
+          <QuietEmpty>{Locale.label("mobile.sermons.notFoundBody")}</QuietEmpty>
+          <Button variant="outlined" component={Link} href="/mobile/sermons">{Locale.label("mobile.details.backToSermons")}</Button>
+        </Box>
       </Box>
     );
   }
 
-  // Newest first, like every other sermon list; Play from Start still opens the oldest.
+  // Newest first, like every other sermon list; Play from start still opens the oldest.
   const ordered = sermons;
   const countLabel = sermons && sermons.length > 0
-    ? `${sermons.length} ${sermons.length !== 1 ? Locale.label("mobile.details.sermonPlural") : Locale.label("mobile.details.sermonSingular")}`
+    ? (sermons.length === 1 ? Locale.label("mobile.sermons.sermonCountOne") : Locale.label("mobile.sermons.sermonCountMany").replace("{}", String(sermons.length)))
     : "";
-  const lede = [countLabel, playlist.publishDate ? formatDate(playlist.publishDate) : ""].filter(Boolean).join(" · ");
+  const lede = [countLabel, monthDay(playlist.publishDate, new Date(), DateHelper.locale)].filter(Boolean).join(" · ");
   const seriesTitle = playlist.title || Locale.label("mobile.details.untitledSeries");
 
   return (
-    <Box>
-      <Box sx={{ px: { xs: "12px", md: 0 }, pb: "16px" }}>
-        <Box sx={{ maxWidth: 720 }}>
-          <MediaFrame src={playlist.thumbnail} kicker={Locale.label("mobile.details.sermonSeries")} title={seriesTitle} />
-        </Box>
+    <Box data-testid="series-screen" sx={screenSx}>
+      <Box sx={{ maxWidth: 720, width: "100%" }}>
+        <MediaFrame src={playlist.thumbnail} kicker={Locale.label("mobile.details.sermonSeries")} title={seriesTitle} />
       </Box>
-      <PageHead title={seriesTitle} lede={lede || undefined}>
+      <PageHead title={seriesTitle} lede={lede || undefined} sx={headSx}>
         {ordered && ordered.length > 0 && (
-          <Button variant="contained" component={Link} href={sermonUrl(ordered[ordered.length - 1])} startIcon={<PlayArrowIcon />}>
+          <Button component={Link} href={sermonUrl(ordered[ordered.length - 1])} data-testid="series-play" startIcon={<PlayArrowIcon />} sx={{ bgcolor: tc.gold, color: "#1A1917", "&:hover": { bgcolor: tc.gold } }}>
             {Locale.label("mobile.sermons.playFromStart")}
           </Button>
         )}
       </PageHead>
-      <Plate>
-        {playlist.description && (
-          <PlateSection title={Locale.label("mobile.details.about")}>
-            <Typography sx={{ fontSize: 15, lineHeight: "23px", color: tc.text, whiteSpace: "pre-wrap" }}>{playlist.description}</Typography>
-          </PlateSection>
+      {playlist.description && (
+        <ListSection title={Locale.label("mobile.details.about")} testId="series-about">
+          <Box sx={{ ...cardSx, p: "12px 16px" }}>
+            <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{playlist.description}</Typography>
+          </Box>
+        </ListSection>
+      )}
+      <ListSection title={Locale.label("mobile.details.sermons")} testId="series-sermons">
+        {ordered === null && <Box sx={{ ...cardSx, p: "12px" }}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="text" height={44} />)}</Box>}
+        {ordered && ordered.length === 0 && (
+          <Box sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.details.noSermonsInSeriesDescription")}</QuietEmpty></Box>
         )}
-        <PlateSection title={Locale.label("mobile.details.sermons")}>
-          {ordered === null && [0, 1, 2].map((i) => <Skeleton key={i} variant="text" height={56} />)}
-          {ordered && ordered.length === 0 && (
-            <QuietEmpty>{Locale.label("mobile.details.noSermonsInSeriesDescription")}</QuietEmpty>
-          )}
-          {ordered && ordered.length > 0 && (
-            <RowList>
-              {ordered.map((s, i) => (
-                <SermonRow
-                  key={s.id}
-                  sermon={s}
-                  href={sermonUrl(s)}
-                  leading={<Box component="span" sx={{ width: 20, flex: "none", color: tc.textSecondary, fontVariantNumeric: "tabular-nums", fontSize: 15 }}>{i + 1}</Box>}
-                  trailing={<PlayArrowIcon sx={{ color: tc.textSecondary, fontSize: 20, flex: "none" }} />}
-                />
-              ))}
-            </RowList>
-          )}
-        </PlateSection>
-      </Plate>
+        {ordered && ordered.length > 0 && (
+          <ListCard>
+            {ordered.map((s, i) => <SermonRow key={s.id} sermon={s} href={sermonUrl(s)} leading={<PlayDot>{i + 1}</PlayDot>} />)}
+          </ListCard>
+        )}
+      </ListSection>
     </Box>
   );
 };

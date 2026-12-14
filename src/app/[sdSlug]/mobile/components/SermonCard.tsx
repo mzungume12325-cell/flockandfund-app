@@ -1,16 +1,19 @@
 "use client";
 
+// Flock & Fund: what the member app's sermon screens share (Figma sermons 55:369, list row 52:13): the church's
+// sermons and series, the row of a sermon in a list and the 16:9 frame a sermon plays in.
 import React from "react";
 import Link from "next/link";
 import { Box } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { useQuery } from "@tanstack/react-query";
-import type { PlaylistInterface, SermonInterface } from "@churchapps/helpers";
-import { newestSermonsFirst, sermonThumbnail } from "@/helpers/sermonList";
+import { DateHelper, type PlaylistInterface, type SermonInterface } from "@churchapps/helpers";
+import { newestSermonsFirst } from "@/helpers/sermonList";
 import { mobileTheme } from "./mobileTheme";
-import { Row, Thumb, hideBrokenImage } from "./kit";
-import { formatDate, formatDuration } from "./util";
+import { hideBrokenImage } from "./kit";
+import { ListRow } from "./ListCard";
+import { sermonLine } from "../helpers/memberSermons";
 import { sermonAudioUrl, sermonHasVideo } from "./sermonAudio";
 
 const tc = mobileTheme.colors;
@@ -48,20 +51,29 @@ export const sermonHref = (sermon: SermonInterface, params?: Record<string, stri
   return `/mobile/sermons/${sermon.id}${s ? `?${s}` : ""}`;
 };
 
-export const sermonMeta = (sermon: SermonInterface) =>
-  [
-    formatDate(sermon.publishDate, "short"),
-    formatDuration(sermon.duration),
-    sermonAudioUrl(sermon) && !sermonHasVideo(sermon) ? Locale.label("mobile.sermons.audio") : ""
-  ].filter(Boolean).join(" · ");
+/** "November 29 · 41 minutes", and "Audio" for a sermon there is nothing to watch of. */
+export const sermonMeta = (sermon: SermonInterface) => sermonLine(sermon, {
+  locale: DateHelper.locale,
+  minutes: { one: Locale.label("mobile.sermons.minutesOne"), many: Locale.label("mobile.sermons.minutesMany") },
+  audio: !!sermonAudioUrl(sermon) && !sermonHasVideo(sermon) && Locale.label("mobile.sermons.audio")
+});
 
-export const SermonRow = ({ sermon, href, leading, trailing, playlists }: { sermon: SermonInterface; href: string; leading?: React.ReactNode; trailing?: React.ReactNode; playlists?: PlaylistInterface[] }) => (
-  <Row
+/** The round play mark in front of a sermon (Figma "Play"). */
+export const PlayDot = ({ children }: { children?: React.ReactNode }) => (
+  <Box aria-hidden sx={{ width: 40, height: 40, flex: "none", borderRadius: "50%", bgcolor: tc.chip, color: tc.primary, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, lineHeight: "18px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+    {children ?? <PlayArrowIcon sx={{ fontSize: 20 }} />}
+  </Box>
+);
+
+/** One sermon in a white list card: the play mark, its title, then when it was and how long it runs. */
+export const SermonRow = ({ sermon, href, leading }: { sermon: SermonInterface; href: string; leading?: React.ReactNode }) => (
+  <ListRow
     href={href}
-    leading={leading ?? <Thumb src={sermonThumbnail(sermon, playlists)} />}
-    title={sermon.title || Locale.label("mobile.components.untitledSermon")}
-    subtitle={sermonMeta(sermon) || undefined}
-    trailing={trailing}
+    data-testid="sermon-row"
+    leading={leading ?? <PlayDot />}
+    label={sermon.title || Locale.label("mobile.components.untitledSermon")}
+    line={sermonMeta(sermon) || undefined}
+    sx={{ minHeight: 56, "& > div > span:first-of-type": { fontWeight: 600 } }}
   />
 );
 
@@ -84,12 +96,12 @@ export const MediaFrame = ({ src, kicker, title, play, href, onClick, ariaLabel,
         ? <Box component="img" src={image} alt="" onError={hideBrokenImage} sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         : (
           <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "4px", p: "16px 18px", pr: play ? "76px" : "18px" }}>
-            {kicker && <Box component="span" sx={{ fontSize: 11, lineHeight: "16px", fontWeight: 650, letterSpacing: "0.09em", textTransform: "uppercase", opacity: 0.8 }}>{kicker}</Box>}
-            {title && <Box component="span" sx={{ fontSize: 22, lineHeight: "27px", fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" }}>{title}</Box>}
+            {kicker && <Box component="span" sx={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.6px", textTransform: "uppercase", color: tc.gold }}>{kicker}</Box>}
+            {title && <Box component="span" sx={{ fontFamily: mobileTheme.fonts.serif, fontSize: 22, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" }}>{title}</Box>}
           </Box>
         )}
       {play && (
-        <Box component="span" sx={{ position: "absolute", right: 14, bottom: 14, width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: tc.primaryDeep, display: "grid", placeItems: "center" }}>
+        <Box component="span" sx={{ position: "absolute", right: 14, bottom: 14, width: 48, height: 48, borderRadius: "50%", bgcolor: tc.gold, color: "#1A1917", display: "grid", placeItems: "center" }}>
           <PlayArrowIcon />
         </Box>
       )}
@@ -100,7 +112,7 @@ export const MediaFrame = ({ src, kicker, title, play, href, onClick, ariaLabel,
     display: "block",
     width: "100%",
     aspectRatio: "16 / 9",
-    borderRadius: "10px",
+    borderRadius: "16px",
     overflow: "hidden",
     bgcolor: tc.primaryDeep,
     color: "#fff",

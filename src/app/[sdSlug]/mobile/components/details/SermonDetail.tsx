@@ -1,17 +1,23 @@
 "use client";
 
+// Flock & Fund: one sermon in the member app, in the look of the Sermons screen (Figma sermons 55:369, list row 52:13):
+// the player, the title in serif, Watch and Listen as pill buttons, then what else can be done as list rows.
 import React, { useMemo, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Box, Button, Skeleton, Snackbar, Typography } from "@mui/material";
+import Link from "next/link";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import HeadphonesIcon from "@mui/icons-material/Headphones";
 import ShareIcon from "@mui/icons-material/Share";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { useQuery } from "@tanstack/react-query";
 import type { PlaylistInterface, SermonInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
-import { PageHead, Plate, PlateSection, QuietEmpty, RowList, TextLink } from "../kit";
+import { PageHead, QuietEmpty } from "../kit";
+import { ListCard, ListRow, ListSection, Notice, cardSx, headSx, screenSx } from "../ListCard";
 import { MediaFrame, SermonRow, sermonHref, sermonMeta, useChurchPlaylists, useChurchSermons } from "../SermonCard";
 import { sermonThumbnail } from "@/helpers/sermonList";
 import { shareLink } from "@/helpers/shareLink";
@@ -30,7 +36,7 @@ export const SermonDetail = ({ id, config }: Props) => {
   const [showAudio, setShowAudio] = useState(false);
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
-  const { data: sermon = null, isLoading: loading, isError } = useQuery<SermonInterface | null>({
+  const { data: sermon = null, isLoading: loading, isError, refetch } = useQuery<SermonInterface | null>({
     queryKey: ["sermon", churchId, id],
     queryFn: async () => {
       let found: SermonInterface | null = null;
@@ -109,23 +115,26 @@ export const SermonDetail = ({ id, config }: Props) => {
 
   if (loading) {
     return (
-      <Box>
-        <Box sx={{ px: { xs: "12px", md: 0 }, pb: "16px" }}>
-          <Skeleton variant="rounded" sx={{ width: "100%", maxWidth: 880, height: "auto", aspectRatio: "16 / 9", borderRadius: "10px" }} />
-        </Box>
-        <PageHead title={<Skeleton variant="text" width="60%" />} />
+      <Box data-testid="sermon-screen" sx={screenSx}>
+        <Skeleton variant="rounded" data-testid="sermon-loading" sx={{ width: "100%", maxWidth: 880, height: "auto", aspectRatio: "16 / 9", borderRadius: "16px" }} />
+        <PageHead title={<Skeleton variant="text" width="60%" />} sx={headSx} />
       </Box>
     );
   }
 
   if (isError || !sermon) {
-    const titleKey = isError ? "mobile.details.sermonLoadError" : "mobile.details.sermonNotAvailable";
-    const bodyKey = isError ? "mobile.details.sermonLoadErrorBody" : "mobile.details.sermonRemoved";
     return (
-      <Box>
-        <PageHead title={Locale.label(titleKey)} lede={Locale.label(bodyKey)}>
-          <TextLink href="/mobile/sermons">{Locale.label("mobile.details.backToSermons")}</TextLink>
-        </PageHead>
+      <Box data-testid="sermon-screen" sx={screenSx}>
+        <PageHead title={Locale.label(isError ? "mobile.screenTitles.sermonDetails" : "mobile.sermons.sermonNotFound")} sx={headSx} />
+        <Box data-testid={isError ? "sermon-load-error" : "sermon-not-found"} sx={{ ...cardSx, p: "16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
+          {isError
+            ? <Notice tone="error">{Locale.label("mobile.sermons.sermonLoadError")}</Notice>
+            : <QuietEmpty>{Locale.label("mobile.sermons.notFoundBody")}</QuietEmpty>}
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {isError && <Button variant="contained" data-testid="sermon-retry" onClick={() => refetch()}>{Locale.label("mobile.sermons.tryAgain")}</Button>}
+            <Button variant="outlined" component={Link} href="/mobile/sermons">{Locale.label("mobile.details.backToSermons")}</Button>
+          </Box>
+        </Box>
       </Box>
     );
   }
@@ -139,92 +148,92 @@ export const SermonDetail = ({ id, config }: Props) => {
   const listen = () => { setShowVideo(false); setShowAudio(true); };
   const sermonTitle = sermon.title || Locale.label("mobile.components.untitledSermon");
   const seriesHref = playlistId ? `/mobile/playlist/${playlistId}${playlistTitle ? `?title=${encodeURIComponent(playlistTitle)}` : ""}` : "";
+  const goldSx = { bgcolor: tc.gold, color: "#1A1917", "&:hover": { bgcolor: tc.gold } } as const;
+  const rowIcon = (icon: React.ReactNode) => <Box aria-hidden sx={{ width: 24, height: 24, flex: "none", color: tc.textSecondary, display: "flex", alignItems: "center", justifyContent: "center" }}>{icon}</Box>;
 
   return (
-    <Box>
-      <Box sx={{ px: { xs: "12px", md: 0 }, pb: "16px" }}>
-        <Box sx={{ maxWidth: 880 }}>
-          {showPlayer
-            ? (
-              <MediaFrame>
-                <iframe
-                  src={embedUrl!}
-                  title={sermonTitle}
-                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-                  allow="autoplay; fullscreen; picture-in-picture"
-                />
-              </MediaFrame>
-            )
-            : (
-              <MediaFrame
-                src={sermonThumbnail(sermon, playlists)}
-                kicker={playlistTitle || undefined}
+    <Box data-testid="sermon-screen" sx={screenSx}>
+      <Box sx={{ maxWidth: 880, width: "100%" }}>
+        {showPlayer
+          ? (
+            <MediaFrame>
+              <iframe
+                src={embedUrl!}
                 title={sermonTitle}
-                play={canPlay}
-                onClick={canPlay ? watch : undefined}
-                ariaLabel={canPlay ? Locale.label("mobile.components.playSermon") : undefined}
+                data-testid="sermon-player"
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                allow="autoplay; fullscreen; picture-in-picture"
               />
-            )}
-        </Box>
+            </MediaFrame>
+          )
+          : (
+            <MediaFrame
+              src={sermonThumbnail(sermon, playlists)}
+              kicker={playlistTitle || undefined}
+              title={sermonTitle}
+              play={canPlay}
+              onClick={canPlay ? watch : undefined}
+              ariaLabel={canPlay ? Locale.label("mobile.components.playSermon") : undefined}
+            />
+          )}
         {showListener && (
-          <Box sx={{ maxWidth: 880, pt: "12px" }}>
+          <Box sx={{ pt: "12px" }}>
             <audio controls autoPlay preload="none" src={audioUrl!} style={{ width: "100%", display: "block" }} data-testid="sermon-audio" />
           </Box>
         )}
       </Box>
 
-      <PageHead
-        title={sermonTitle}
-        lede={(
-          <>
-            {sermonMeta(sermon)}
-            {playlistTitle && seriesHref && <Box component="span" sx={{ display: "block", mt: "2px" }}><TextLink href={seriesHref}>{playlistTitle}</TextLink></Box>}
-          </>
-        )}
-      >
+      <PageHead title={sermonTitle} lede={sermonMeta(sermon) || undefined} sx={headSx}>
         {canPlay && !showPlayer && (
-          <Button variant="contained" onClick={watch} startIcon={<PlayArrowIcon />}>
-            {Locale.label("mobile.details.watchSermon")}
+          <Button onClick={watch} data-testid="sermon-watch" startIcon={<PlayArrowIcon />} sx={goldSx}>
+            {Locale.label("mobile.sermons.watch")}
           </Button>
         )}
         {canListen && !showListener && (
-          <Button variant={canPlay ? "outlined" : "contained"} onClick={listen} startIcon={<HeadphonesIcon />}>
-            {Locale.label("mobile.details.listenSermon")}
+          <Button variant={canPlay ? "outlined" : "text"} onClick={listen} data-testid="sermon-listen" startIcon={<HeadphonesIcon />} sx={canPlay ? { bgcolor: tc.surface } : goldSx}>
+            {Locale.label("mobile.sermons.listen")}
           </Button>
         )}
-        <Button variant="outlined" onClick={handleShare} startIcon={<ShareIcon />}>
+        <Button variant="outlined" onClick={handleShare} data-testid="sermon-share" startIcon={<ShareIcon />} sx={{ bgcolor: tc.surface }}>
           {Locale.label("mobile.details.share")}
         </Button>
-        <TextLink onClick={handleOpenExternal} disabled={!externalUrl}>
-          {Locale.label("mobile.details.openLink")}
-        </TextLink>
-        {canListen && churchId && (
-          <TextLink href={sermonDownloadHref(churchId, sermon.id!)} download>
-            {Locale.label("mobile.details.downloadAudio")}
-          </TextLink>
-        )}
       </PageHead>
 
-      {(description || playlistId) && (
-        <Plate>
-          {description && (
-            <PlateSection title={Locale.label("mobile.details.about")}>
-              <Typography sx={{ fontSize: 15, lineHeight: "23px", color: tc.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {description}
-              </Typography>
-            </PlateSection>
+      {(externalUrl || (canListen && churchId) || (playlistTitle && seriesHref)) && (
+        <ListCard data-testid="sermon-more">
+          {playlistTitle && seriesHref && (
+            <ListRow href={seriesHref} data-testid="sermon-series-link" label={Locale.label("mobile.sermons.partOfSeries").replace("{}", playlistTitle)} chevron />
           )}
-          {playlistId && (
-            <PlateSection
-              title={Locale.label("mobile.sermons.inThisSeries")}
-              action={<TextLink href={seriesHref}>{Locale.label("mobile.sermons.allInSeries")}</TextLink>}
-            >
-              {inSeries.length > 0
-                ? <RowList>{inSeries.map((s) => <SermonRow key={s.id} sermon={s} href={sermonHref(s, { playlistId, playlistTitle: playlistTitle || undefined })} playlists={playlists} />)}</RowList>
-                : <QuietEmpty>{Locale.label("mobile.sermons.noOtherSermons")}</QuietEmpty>}
-            </PlateSection>
+          {externalUrl && (
+            <ListRow onClick={handleOpenExternal} data-testid="sermon-open-link" leading={rowIcon(<OpenInNewIcon sx={{ fontSize: 20 }} />)} label={Locale.label("mobile.sermons.openVideoSite")} sx={{ minHeight: 48, py: "12px" }} />
           )}
-        </Plate>
+          {canListen && churchId && (
+            <ListRow href={sermonDownloadHref(churchId, sermon.id!)} plainLink {...({ download: "" } as { "aria-label"?: string })} data-testid="sermon-download" leading={rowIcon(<FileDownloadOutlinedIcon sx={{ fontSize: 20 }} />)} label={Locale.label("mobile.details.downloadAudio")} sx={{ minHeight: 48, py: "12px" }} />
+          )}
+        </ListCard>
+      )}
+
+      {description && (
+        <ListSection title={Locale.label("mobile.details.about")} testId="sermon-about">
+          <Box sx={{ ...cardSx, p: "12px 16px" }}>
+            <Typography sx={{ fontSize: 15, lineHeight: "22px", color: tc.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              {description}
+            </Typography>
+          </Box>
+        </ListSection>
+      )}
+
+      {playlistId && (
+        <ListSection title={Locale.label("mobile.sermons.inThisSeries")} testId="sermon-in-series">
+          {inSeries.length > 0
+            ? (
+              <ListCard>
+                {inSeries.map((s) => <SermonRow key={s.id} sermon={s} href={sermonHref(s, { playlistId, playlistTitle: playlistTitle || undefined })} />)}
+                <ListRow href={seriesHref} label={Locale.label("mobile.sermons.allInSeries")} chevron />
+              </ListCard>
+            )
+            : <Box sx={{ ...cardSx, p: "16px" }}><QuietEmpty>{Locale.label("mobile.sermons.noOtherSermons")}</QuietEmpty></Box>}
+        </ListSection>
       )}
 
       <Snackbar
