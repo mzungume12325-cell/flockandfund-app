@@ -30,4 +30,27 @@ describe("locale keys", () => {
     const missing = [...keys].filter((k) => !has(appEn, k) && !has(helperEn, k)).sort();
     assert.deepEqual(missing, []);
   });
+  // Wording added in English only showed up in English for Spanish, Portuguese and other members.
+  // Every key in en.json must exist in every other language file, with the same placeholders.
+  it("every language file has every en.json key, with the same placeholders", () => {
+    const dir = join(root, "public/locales");
+    const flat = (o: any, p = "", out: Record<string, string> = {}) => {
+      for (const [k, v] of Object.entries(o)) {
+        const key = p ? p + "." + k : k;
+        if (v && typeof v === "object") flat(v, key, out); else out[key] = String(v);
+      }
+      return out;
+    };
+    const holes = (s: string) => (s.match(/\{\{[^}]*\}\}|\{[a-zA-Z0-9_]*\}/g) || []).sort().join(" ");
+    const en = flat(JSON.parse(readFileSync(join(dir, "en.json"), "utf8")));
+    const problems: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "en.json")) {
+      const other = flat(JSON.parse(readFileSync(join(dir, file), "utf8")));
+      for (const [key, text] of Object.entries(en)) {
+        if (!(key in other)) problems.push(`${file}: missing ${key}`);
+        else if (holes(other[key]) !== holes(text)) problems.push(`${file}: placeholders differ in ${key}`);
+      }
+    }
+    assert.deepEqual(problems.slice(0, 50), []);
+  });
 });
