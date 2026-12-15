@@ -62,7 +62,8 @@ const MobileShellInner = ({ config, children }: Props) => {
         pt: { xs: `calc(${mobileTheme.headerHeight}px + ${mobileTheme.safe.top})`, md: "28px" },
         pb: { xs: `calc(${mobileTheme.tabBarHeight + 20}px + ${mobileTheme.safe.bottom})`, md: "48px" },
         px: { xs: 0, md: "32px" },
-        maxWidth: { md: mobileTheme.contentMaxWidth },
+        // Tablets get one comfortable column instead of a stretched phone; the desktop header layout starts at md.
+        maxWidth: { sm: mobileTheme.tabletMaxWidth, md: mobileTheme.contentMaxWidth },
         mx: "auto",
         width: "100%",
         boxSizing: "border-box"

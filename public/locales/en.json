@@ -1199,6 +1199,8 @@
     "more": {
       "account": "Account",
       "appearance": "Appearance",
+      "appearanceAuto": "Auto",
+      "appearanceAutoAction": "Follow my phone’s light or dark setting",
       "signOut": "Sign out"
     },
     "news": {

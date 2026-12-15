@@ -79,6 +79,8 @@ export const mobileTheme = {
   tabBarHeight: 64,
   // Content safe zone. :root sets --safe-* from env(safe-area-inset-*).
   safe: {
+  // 600-899px (tablet portrait, large phones in landscape): the phone layout in a centred column this wide.
+  tabletMaxWidth: 640,
     top: "var(--safe-top, env(safe-area-inset-top, 0px))",
     bottom: "var(--safe-bottom, env(safe-area-inset-bottom, 0px))",
     left: "var(--safe-left, env(safe-area-inset-left, 0px))",

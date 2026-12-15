@@ -41,6 +41,7 @@ export const MobileTabBar = ({ links, signedIn = false }: { links: LinkInterface
         right: 0,
         display: { xs: "flex", md: "none" },
         alignItems: "stretch",
+        justifyContent: "center",
         bgcolor: tc.surface,
         borderTop: `1px solid ${tc.border}`,
         pt: "6px",
@@ -60,6 +61,8 @@ export const MobileTabBar = ({ links, signedIn = false }: { links: LinkInterface
           sx={{
             flex: 1,
             minWidth: 0,
+            // On a tablet the five buttons stay a thumb-sized group in the middle instead of spreading edge to edge.
+            maxWidth: { sm: 128 },
             display: "flex",
             flexDirection: "column",
             alignItems: "center",

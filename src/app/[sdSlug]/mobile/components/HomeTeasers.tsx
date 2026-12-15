@@ -172,7 +172,7 @@ export const usePublicRegisterableEvents = (churchId: string | undefined, enable
 
 // The church's latest published blog posts (optionally one category), read anonymously so signed-out visitors see them too.
 export const useLatestPosts = (churchId: string | undefined, pageSize: number, category: string | undefined, enabled: boolean) => {
-  const { data = [], isLoading } = useQuery<PostInterface[]>({
+  const { data = [], isLoading, isError, refetch } = useQuery<PostInterface[]>({
     queryKey: ["news-posts", churchId, pageSize, category || ""],
     queryFn: async () => {
       const qs = new URLSearchParams({ pageSize: `${pageSize}` });
@@ -183,7 +183,7 @@ export const useLatestPosts = (churchId: string | undefined, pageSize: number, c
     enabled: enabled && !!churchId,
     staleTime: 5 * 60 * 1000
   });
-  return { posts: data, isLoading: enabled && isLoading };
+  return { posts: data, isLoading: enabled && isLoading, isError: enabled && isError && data.length === 0, refetch };
 };
 
 export const useGivingSummary = (enabled: boolean) => {

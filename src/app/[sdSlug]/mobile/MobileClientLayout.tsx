@@ -24,6 +24,9 @@ const mobileMuiTheme = createTheme({
   components: { MuiButton: { styleOverrides: { root: { textTransform: "none", borderRadius: 999, fontWeight: 600, boxShadow: "none" } } } }
 });
 
+// Painted by the mobile layout before the first paint (light or dark), so start-up never flashes white in dark mode.
+const BOOT_BG = "var(--mb-boot-bg, #FBFAF8)";
+
 // Any key from public/locales; it only resolves once B1App's own locale file has loaded.
 const LOCALE_PROBE_KEY = "mobile.screenTitles.signIn";
 
@@ -53,7 +56,7 @@ function MobileHydrationGate({ children }: { children: React.ReactNode }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          bgcolor: "#FFFFFF"
+          bgcolor: BOOT_BG
         }}
       >
         <CircularProgress size={40} />
@@ -68,7 +71,7 @@ const mobileShellFallback = (
   <div
     role="status"
     aria-live="polite"
-    style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}
+    style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: BOOT_BG }}
   />
 );
 
@@ -126,7 +129,7 @@ export function MobileClientLayout({ children, churchGaId }: { children: React.R
             <MobileGoogleAnalytics churchGaId={churchGaId} />
             <MobileHydrationGate>
               {localeReady ? <React.Fragment key={localeVersion}>{children}</React.Fragment> : (
-                <Box role="status" aria-live="polite" sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "#FFFFFF" }}>
+                <Box role="status" aria-live="polite" sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: BOOT_BG }}>
                   <CircularProgress size={40} />
                 </Box>
               )}

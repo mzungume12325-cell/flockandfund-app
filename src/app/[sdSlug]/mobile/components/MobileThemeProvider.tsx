@@ -11,8 +11,13 @@ export type MobileThemeMode = "light" | "dark";
 // chip = the other variant was the only one uploaded, so it needs its own backdrop to stay visible.
 export interface BrandLogo { src: string; chip?: string }
 
+// "auto" follows the phone's light or dark setting; the default until the member picks one on More.
+export type MobileThemePreference = MobileThemeMode | "auto";
+
 interface MobileThemeContextValue {
   mode: MobileThemeMode;
+  preference: MobileThemePreference;
+  setPreference: (preference: MobileThemePreference) => void;
   toggle: () => void;
   setMode: (mode: MobileThemeMode) => void;
   logos: { bar?: BrandLogo; header?: BrandLogo };
@@ -22,6 +27,8 @@ const STORAGE_KEY = "b1mobile.theme";
 
 const MobileThemeContext = createContext<MobileThemeContextValue>({
   mode: "light",
+  preference: "auto",
+  setPreference: () => {},
   toggle: () => {},
   setMode: () => {},
   logos: {}
@@ -164,7 +171,10 @@ const buildThemeVars = (mode: MobileThemeMode, config?: ConfigurationInterface) 
 };
 
 export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?: ConfigurationInterface }> = ({ children, config }) => {
-  const [mode, setModeState] = useState<MobileThemeMode>("light");
+  // The mobile layout's start-up script has already chosen (data-mobile-theme): start there so dark mode never shows a light frame.
+  const [mode, setModeState] = useState<MobileThemeMode>(() => (typeof document !== "undefined" && document.documentElement.getAttribute("data-mobile-theme") === "dark" ? "dark" : "light"));
+
+  const [followsSystem, setFollowsSystem] = useState(true);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -172,11 +182,9 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
     try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { }
     if (stored === "light" || stored === "dark") {
       setModeState(stored);
-      return;
-    }
-    // Follow OS preference until user toggles (which writes to localStorage).
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    setModeState(mq.matches ? "dark" : "light");
+      setFollowsSystem(false);
+    } else setModeState(mq.matches ? "dark" : "light");
+    // Follow the phone's setting while the member has not picked Light or Dark (picking writes to localStorage).
     const handler = (e: MediaQueryListEvent) => {
       try {
         if (window.localStorage.getItem(STORAGE_KEY)) return;
@@ -188,6 +196,7 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
     if (typeof document === "undefined") return;
     document.documentElement.setAttribute("data-mobile-theme", mode);
     return () => { document.documentElement.removeAttribute("data-mobile-theme"); };
@@ -213,15 +222,25 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
     const light = a?.logoLight ? { src: a.logoLight, chip: "#FFFFFF" } : undefined;
     const dark = a?.logoDark ? { src: a.logoDark, chip: "#141b24" } : undefined;
     const pick = (bg: string): BrandLogo | undefined => {
+    setFollowsSystem(false);
       const [match, other] = isDark(bg) ? [dark, light] : [light, dark];
       return match ? { src: match.src } : other;
     };
+  const setPreference = useCallback((next: MobileThemePreference) => {
+    if (next !== "auto") { setMode(next); return; }
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { }
+    setFollowsSystem(true);
+    setModeState(window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }, [setMode]);
+  const preference: MobileThemePreference = followsSystem ? "auto" : mode;
+
     return { bar: pick(vars["--mb-background"]), header: pick(vars["--mb-header"]) };
   }, [config, vars]);
-  const value = useMemo<MobileThemeContextValue>(() => ({ mode, toggle, setMode, logos }), [mode, toggle, setMode, logos]);
+  const value = useMemo<MobileThemeContextValue>(() => ({ mode, preference, setPreference, toggle, setMode, logos }), [mode, preference, setPreference, toggle, setMode, logos]);
   const muiTheme = useMemo(() => createTheme({
     palette: {
       mode,
+    setFollowsSystem(false);
       primary: { main: vars["--mb-primary"], contrastText: vars["--mb-on-primary"] },
       secondary: { main: vars["--mb-secondary"] },
       background: { default: vars["--mb-background"], paper: vars["--mb-surface"] },

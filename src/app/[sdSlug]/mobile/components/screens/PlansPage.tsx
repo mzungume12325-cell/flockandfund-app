@@ -17,6 +17,7 @@ import { BlockoutDatesSection } from "../plans/BlockoutDatesSection";
 import { SchedulingPreferencesSection } from "../plans/SchedulingPreferencesSection";
 import { ServingCalendarSection } from "../plans/ServingCalendarSection";
 import { ConfirmDeclineSheet } from "../ConfirmDeclineSheet";
+import { LoadErrorAlert } from "../LoadErrorAlert";
 import { BackVerb, FilterPills, PageHead, Plate, PlateSection, QuietEmpty, Row, RowList, StatusBadge, TextLink, useSliceView, type BadgeTone } from "../kit";
 
 interface Props {
@@ -64,7 +65,7 @@ export const PlansPage = ({ config: _config }: Props) => {
   const [declineRow, setDeclineRow] = useState<AssignmentRow | null>(null);
 
   const assignmentsKey = ["/assignments/my", "DoingApi", context?.user?.id];
-  const { data: assignments = [], isLoading: assignmentsLoading } = useQuery<AssignmentInterface[]>({
+  const { data: assignmentsData, isLoading: assignmentsLoading, isError: assignmentsFailed, refetch: refetchAssignments } = useQuery<AssignmentInterface[]>({
     queryKey: assignmentsKey,
     queryFn: async () => {
       const data = await ApiHelper.get("/assignments/my", "DoingApi");
@@ -74,6 +75,11 @@ export const PlansPage = ({ config: _config }: Props) => {
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000
   });
+
+  const assignments = useMemo(() => assignmentsData || [], [assignmentsData]);
+  // Nothing loaded and nothing saved from before: say so rather than "nothing scheduled".
+  const assignmentsError = loggedIn && assignmentsFailed && !assignmentsData;
+  const loadError = <LoadErrorAlert onRetry={() => refetchAssignments()} />;
 
   const positionIds = useMemo(
     () => [...ArrayHelper.getUniqueValues(assignments, "positionId")].sort(),
@@ -270,7 +276,7 @@ export const PlansPage = ({ config: _config }: Props) => {
                 />
               </Box>
             )}
-            {isLoading ? renderSkeleton() : rows.length === 0 ? (
+            {assignmentsError ? loadError : isLoading ? renderSkeleton() : rows.length === 0 ? (
               <QuietEmpty>{isPast ? Locale.label("mobile.serving.noPast") : Locale.label("mobile.serving.noUpcoming")}</QuietEmpty>
             ) : (
               <RowList>{rows.map((r) => renderRow(r, !isPast || normalizeStatus(r.status) === "declined"))}</RowList>
@@ -311,7 +317,7 @@ export const PlansPage = ({ config: _config }: Props) => {
           title={Locale.label("mobile.screens.tabUpcoming")}
           action={upcomingRows.length > 3 ? <TextLink onClick={() => setView("upcoming")}>{Locale.label("mobile.serving.allUpcoming")}</TextLink> : undefined}
         >
-          {isLoading ? renderSkeleton() : scheduled.length === 0 ? (
+          {assignmentsError ? loadError : isLoading ? renderSkeleton() : scheduled.length === 0 ? (
             <QuietEmpty>{Locale.label("mobile.serving.noUpcoming")}</QuietEmpty>
           ) : (
             <RowList>{scheduled.slice(0, 3).map((r) => renderRow(r))}</RowList>

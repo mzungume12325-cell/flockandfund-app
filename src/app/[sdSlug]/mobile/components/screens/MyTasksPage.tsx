@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Box, Skeleton } from "@mui/material";
 import { Locale } from "@churchapps/apphelper";
@@ -9,6 +9,7 @@ import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { EnvironmentHelper } from "@/helpers/EnvironmentHelper";
 import { adminLoginUrl } from "@/helpers/adminUrl";
+import { LoadErrorAlert } from "../LoadErrorAlert";
 import { BackVerb, PageHead, Plate, PlateSection, QuietEmpty, RowList, SignInPrompt } from "../kit";
 import { useMyCards, useMyTasks } from "../../helpers/myRecords";
 import { MyTaskSheet, TaskRow } from "./CardSheet";
@@ -21,8 +22,11 @@ export const MyTasksPage = (_props: Props) => {
   const context = useContext(UserContext);
   const loggedIn = !!context?.user?.firstName;
   const personId = context?.person?.id || context?.userChurch?.person?.id;
-  const { data: cards = [], isLoading: cardsLoading } = useMyCards(loggedIn);
-  const { data: tasks = [], isLoading: tasksLoading } = useMyTasks(personId, loggedIn);
+  const { data: cardsData, isLoading: cardsLoading, isError: cardsFailed, refetch: refetchCards } = useMyCards(loggedIn);
+  const { data: tasksData, isLoading: tasksLoading, isError: tasksFailed, refetch: refetchTasks } = useMyTasks(personId, loggedIn);
+  const cards = useMemo(() => cardsData || [], [cardsData]);
+  const tasks = useMemo(() => tasksData || [], [tasksData]);
+  const failed = (cardsFailed && !cardsData) || (tasksFailed && !tasksData);
   const [open, setOpen] = useState<TaskInterface | null>(null);
   const loading = cardsLoading || tasksLoading;
   const router = useRouter();
@@ -56,7 +60,8 @@ export const MyTasksPage = (_props: Props) => {
       <PageHead title={Locale.label("mobile.screenTitles.myTasks")} />
       <Plate>
         {loading && <PlateSection>{[0, 1, 2].map((i) => <Skeleton key={i} variant="text" height={44} />)}</PlateSection>}
-        {!loading && cards.length + tasks.length === 0 && <PlateSection><QuietEmpty>{Locale.label("mobile.me.noAssignments")}</QuietEmpty></PlateSection>}
+        {!loading && failed && <PlateSection><LoadErrorAlert onRetry={() => { refetchCards(); refetchTasks(); }} /></PlateSection>}
+        {!loading && !failed && cards.length + tasks.length === 0 && <PlateSection><QuietEmpty>{Locale.label("mobile.me.noAssignments")}</QuietEmpty></PlateSection>}
         {!loading && cards.length > 0 && (
           <PlateSection title={Locale.label("mobile.card.cards")}>
             <RowList>{cards.map((t) => <TaskRow key={t.id} task={t} onOpen={setOpen} />)}</RowList>

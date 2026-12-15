@@ -183,7 +183,7 @@ export const MobileAppBar = ({ churchName, rootRoutes, onAvatarClick }: Props) =
         zIndex: (theme) => theme.zIndex.appBar
       }}
     >
-      <Box sx={{ height: mobileTheme.headerHeight, display: "flex", alignItems: "center", gap: "4px", pl: "8px", pr: "6px" }}>
+      <Box sx={{ height: mobileTheme.headerHeight, display: "flex", alignItems: "center", gap: "4px", pl: "8px", pr: "6px", maxWidth: { sm: mobileTheme.tabletMaxWidth }, mx: "auto", boxSizing: "border-box" }}>
         {isRoot
           ? <Box sx={{ pl: "8px", minWidth: 0, flex: 1, display: "flex" }}><BrandMark churchName={churchName} /></Box>
           : (

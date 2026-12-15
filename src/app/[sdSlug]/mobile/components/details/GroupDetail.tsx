@@ -735,6 +735,9 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
                   position: "fixed",
                   left: 16,
                   right: 16,
+                  // Tablet: sits over the centred column, not across the whole screen.
+                  maxWidth: { sm: mobileTheme.tabletMaxWidth - 32 },
+                  mx: { sm: "auto" },
                   zIndex: 5,
                   bottom: `calc(${mobileTheme.tabBarHeight + 10}px + ${mobileTheme.safe.bottom})`,
                   alignItems: "center",

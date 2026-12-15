@@ -14,7 +14,7 @@ import { WebPushHelperBase } from "@/helpers/WebPushHelperBase";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme, linkTypeToIcon } from "../mobileTheme";
 import { getInitials } from "../util";
-import { useMobileThemeMode, type MobileThemeMode } from "../MobileThemeProvider";
+import { useMobileThemeMode, type MobileThemePreference } from "../MobileThemeProvider";
 import { PageHead, Plate, PlateSection, Row, RowList, TextLink, ViewToggle } from "../kit";
 import { filterVisibleLinks, topLevelLinks, useChurchLinks } from "../../hooks/useConfig";
 import { useEngagementSort } from "../../hooks/useEngagementSort";
@@ -33,7 +33,7 @@ const srOnly = { position: "absolute", width: "1px", height: "1px", overflow: "h
 export const MoreCardsPage = ({ config }: Props) => {
   const context = useContext(UserContext);
   const pathname = usePathname();
-  const { mode, setMode } = useMobileThemeMode();
+  const { preference, setPreference } = useMobileThemeMode();
   const churchName = config?.church?.name || "";
   const jwt = context?.userChurch?.jwt;
   const signedIn = !!context?.user;
@@ -81,9 +81,9 @@ export const MoreCardsPage = ({ config }: Props) => {
     );
   };
 
-  const modeOption = (value: MobileThemeMode, label: string, action: string) => ({
+  const modeOption = (value: MobileThemePreference, label: string, action: string) => ({
     value,
-    label: value === mode ? label : <><span aria-hidden="true">{label}</span><Box component="span" sx={srOnly}>{action}</Box></>
+    label: value === preference ? label : <><span aria-hidden="true">{label}</span><Box component="span" sx={srOnly}>{action}</Box></>
   });
 
   return (
@@ -119,9 +119,10 @@ export const MoreCardsPage = ({ config }: Props) => {
               trailing={(
                 <ViewToggle
                   label={Locale.label("mobile.more.appearance")}
-                  value={mode}
-                  onChange={setMode}
+                  value={preference}
+                  onChange={setPreference}
                   options={[
+                    modeOption("auto", Locale.label("mobile.more.appearanceAuto"), Locale.label("mobile.more.appearanceAutoAction")),
                     modeOption("light", Locale.label("mobile.components.lightMode"), Locale.label("mobile.components.switchToLight")),
                     modeOption("dark", Locale.label("mobile.components.darkMode"), Locale.label("mobile.components.switchToDark"))
                   ]}

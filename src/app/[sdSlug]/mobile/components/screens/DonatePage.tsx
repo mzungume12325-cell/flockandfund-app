@@ -38,6 +38,8 @@ import { GiveForm } from "../GiveForm";
 import { memberGivingYearLimit } from "../../helpers/givingYears";
 import { currentStatementYear, parseStartMonth, statementYearLabel, statementYearOf } from "../../helpers/statementPeriod";
 import { churchCurrency } from "../../helpers/churchCurrency";
+import { LoadErrorAlert } from "../LoadErrorAlert";
+import { RowsSkeleton } from "../ScreenSkeleton";
 import { BackVerb, BigNumber, FilterPills, PageHead, Plate, PlateSection, QuietEmpty, Row, RowList, StatusBadge, TextLink, useSliceView } from "../kit";
 
 interface Props {
@@ -101,7 +103,7 @@ function DonatePageInner({ config }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [historyYear, setHistoryYear] = useState<string>(String(latestYear));
 
-  const { data: allDonations = [], isLoading: donationsLoading } = useQuery<DonationInterface[]>({
+  const { data: allDonations = [], isLoading: donationsLoading, isError: donationsQueryFailed, refetch: refetchDonations } = useQuery<DonationInterface[]>({
     queryKey: ["donations", personId],
     queryFn: async () => {
       const data = await ApiHelper.get("/donations/my", "GivingApi");
@@ -109,6 +111,9 @@ function DonatePageInner({ config }: Props) {
     },
     enabled: donationsEnabled
   });
+
+  // Failed with nothing saved from before: say so and offer Try again instead of "no gifts yet".
+  const donationsFailed = donationsQueryFailed && allDonations.length === 0;
 
   interface PaymentData {
     paymentMethods: SavedPaymentMethod[];
@@ -118,7 +123,7 @@ function DonatePageInner({ config }: Props) {
     paymentGateways: PaymentGateway[];
   }
 
-  const { data: paymentData, isLoading: isMethodsLoading } = useQuery<PaymentData>({
+  const { data: paymentData, isLoading: isMethodsLoading, isError: methodsQueryFailed, refetch: refetchMethods } = useQuery<PaymentData>({
     queryKey: ["donate-payment-data", personId],
     queryFn: async () => {
       const gateways: PaymentGateway[] = await ApiHelper.get("/gateways", "GivingApi");
@@ -162,6 +167,7 @@ function DonatePageInner({ config }: Props) {
   const person = paymentData?.person ?? null;
   const pageCurrency = paymentData?.currency ?? "usd";
   const paymentGateways = paymentData?.paymentGateways ?? [];
+  const methodsFailed = methodsQueryFailed && !paymentData;
 
   const { data: subscriptions = [] } = useQuery<SubscriptionRow[]>({
     queryKey: ["donate-subscriptions", customerId],
@@ -404,8 +410,8 @@ function DonatePageInner({ config }: Props) {
         <PageHead title={Locale.label("mobile.giving.manageTitle")} />
         {messageAlert}
         <Plate>
-          {isMethodsLoading
-            ? <PlateSection><QuietEmpty>{Locale.label("mobile.screens.loading")}</QuietEmpty></PlateSection>
+          {isMethodsLoading || methodsFailed
+            ? <PlateSection>{methodsFailed ? <LoadErrorAlert onRetry={() => refetchMethods()} /> : <RowsSkeleton rows={2} />}</PlateSection>
             : (
               <>
                 {subscriptions.length > 0 && (
@@ -444,8 +450,8 @@ function DonatePageInner({ config }: Props) {
           {noteSection}
           <PlateSection>
             <FilterPills options={yearOptions} value={historyYear} onChange={setHistoryYear} label={Locale.label("mobile.giving.years")} />
-            {donationsLoading
-              ? <QuietEmpty sx={{ mt: "14px" }}>{Locale.label("mobile.screens.loading")}</QuietEmpty>
+            {donationsLoading || donationsFailed
+              ? <Box sx={{ mt: "14px" }}>{donationsFailed ? <LoadErrorAlert onRetry={() => refetchDonations()} /> : <RowsSkeleton rows={3} />}</Box>
               : (
                 <Box sx={{ mt: "14px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
                   <Box>
@@ -463,7 +469,7 @@ function DonatePageInner({ config }: Props) {
                 </Box>
               )}
           </PlateSection>
-          {!donationsLoading && historyDonations.length === 0 && (
+          {!donationsLoading && !donationsFailed && historyDonations.length === 0 && (
             <PlateSection><QuietEmpty>{Locale.label("mobile.screens.noRecentTransactions")}</QuietEmpty></PlateSection>
           )}
           {months.map((m) => (
@@ -520,15 +526,17 @@ function DonatePageInner({ config }: Props) {
             title={latestYear === currentYear ? Locale.label("mobile.giving.thisYear") : statementYearLabel(latestYear, startMonth)}
             action={<TextLink href={sliceHref("history")}>{Locale.label("mobile.giving.allHistory")}</TextLink>}
           >
-            {donationsLoading && <QuietEmpty>{Locale.label("mobile.screens.loading")}</QuietEmpty>}
-            {!donationsLoading && recent.length === 0 && <QuietEmpty>{Locale.label("mobile.screens.donationsWillAppear")}</QuietEmpty>}
+            {donationsLoading && <RowsSkeleton rows={3} />}
+            {!donationsLoading && donationsFailed && <LoadErrorAlert onRetry={() => refetchDonations()} />}
+            {!donationsLoading && !donationsFailed && recent.length === 0 && <QuietEmpty>{Locale.label("mobile.screens.donationsWillAppear")}</QuietEmpty>}
             {recent.length > 0 && <RowList>{recent.map(giftRow)}</RowList>}
           </PlateSection>
         )}
 
         {canGiveOnline && <PlateSection title={Locale.label("mobile.giving.paymentMethods")} action={<TextLink href={sliceHref("manage")}>{Locale.label("mobile.screens.tabManage")}</TextLink>}>
-          {isMethodsLoading && <QuietEmpty>{Locale.label("mobile.screens.loading")}</QuietEmpty>}
-          {!isMethodsLoading && !paymentMethods?.length && <QuietEmpty>{Locale.label("mobile.giving.noPaymentMethods")}</QuietEmpty>}
+          {isMethodsLoading && <RowsSkeleton rows={1} />}
+          {!isMethodsLoading && methodsFailed && <LoadErrorAlert onRetry={() => refetchMethods()} />}
+          {!isMethodsLoading && !methodsFailed && !paymentMethods?.length && <QuietEmpty>{Locale.label("mobile.giving.noPaymentMethods")}</QuietEmpty>}
           {!!paymentMethods?.length && (
             <RowList>
               {paymentMethods.map((pm) => (

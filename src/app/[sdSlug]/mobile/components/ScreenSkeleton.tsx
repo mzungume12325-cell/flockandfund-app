@@ -1,6 +1,7 @@
 "use client";
 
 import { Box } from "@mui/material";
+import { Locale } from "@churchapps/apphelper";
 import { mobileTheme } from "./mobileTheme";
 import { Plate, PlateSection } from "./kit";
 
@@ -23,6 +24,23 @@ export function ScreenSkeleton() {
           </PlateSection>
         ))}
       </Plate>
+    </Box>
+  );
+}
+
+// Rows still loading inside a card: grey bars in the shape of the list, read out once as "Loading".
+export function RowsSkeleton({ rows = 3, testId }: { rows?: number; testId?: string }) {
+  return (
+    <Box aria-busy="true" role="status" aria-label={Locale.label("mobile.screens.loading")} data-testid={testId || "rows-skeleton"}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Box key={i} sx={{ display: "flex", alignItems: "center", gap: "12px", minHeight: 56, "& + &": { borderTop: `1px solid ${mobileTheme.colors.border}` } }}>
+          <Box sx={{ width: 36, height: 36, borderRadius: "10px", flex: "none", bgcolor: mobileTheme.colors.surfaceVariant }} />
+          <Box sx={{ flex: 1 }}>
+            <Bar width={i % 2 ? "55%" : "70%"} />
+            <Bar width="35%" height={11} />
+          </Box>
+        </Box>
+      ))}
     </Box>
   );
 }

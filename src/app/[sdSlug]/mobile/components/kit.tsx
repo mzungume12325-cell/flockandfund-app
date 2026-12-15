@@ -73,6 +73,8 @@ const linkSx = (danger?: boolean): SxProps<Theme> => ({
   background: "none",
   border: 0,
   // A finger needs about 44px. The padding is taken back as margin so the layout does not move.
+  // Short words like "Edit" get the width too.
+  minWidth: 44,
   px: 0,
   py: "12px",
   my: "-12px",

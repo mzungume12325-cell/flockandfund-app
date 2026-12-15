@@ -17,6 +17,7 @@ import { MobileAnnouncementBar } from "./MobileAnnouncementBar";
 import { MAX_HEADER_LINKS, navLinks, phoneTabs } from "./MobileAppBar";
 import { PageHead, Pill, PillRow, Plate, PlateSection, Row, RowList, TextLink, Thumb } from "./kit";
 import { ScreenSkeleton } from "./ScreenSkeleton";
+import { LoadErrorAlert } from "./LoadErrorAlert";
 import { filterVisibleLinks, folderChildren, topLevelLinks, useChurchLinks } from "../hooks/useConfig";
 import { useEngagementSort } from "../hooks/useEngagementSort";
 import { EmptyDashboardPlaceholder } from "./EmptyDashboardPlaceholder";
@@ -103,7 +104,7 @@ export const DashboardPage = ({ config }: Props) => {
     else setGreetingWord(Locale.label("mobile.dashboard.goodEvening"));
   }, [context?.person, context?.user]);
 
-  const { data: rawLinks, isLoading } = useChurchLinks(churchId, jwt);
+  const { data: rawLinks, isLoading, isError: linksFailed, refetch: refetchLinks } = useChurchLinks(churchId, jwt);
 
   const allLinks = useMemo<LinkInterface[]>(
     () => filterVisibleLinks(rawLinks, context?.userChurch).filter((l) => l.linkType !== "separator"),
@@ -222,6 +223,8 @@ export const DashboardPage = ({ config }: Props) => {
   const announcementBar = <MobileAnnouncementBar raw={config?.announcementBanner} navLinks={allLinks} />;
 
   if (isLoading && links.length === 0) return <>{announcementBar}<ScreenSkeleton /></>;
+  // Home's buttons did not load: say so instead of showing the "nothing set up yet" page.
+  if (linksFailed && !rawLinks) return <>{announcementBar}{head}<Plate><PlateSection><LoadErrorAlert onRetry={() => refetchLinks()} /></PlateSection></Plate></>;
   // Signed-out visitors still get the sign-in prompt while Home has nothing else to show.
   if (links.length === 0) return <>{announcementBar}<EmptyDashboardPlaceholder config={config} head={signedIn || hideSignInPrompt ? undefined : head} /></>;
 

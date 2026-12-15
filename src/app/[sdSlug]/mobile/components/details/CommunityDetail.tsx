@@ -13,6 +13,7 @@ import type { ContactInfoInterface, PersonInterface } from "@churchapps/helpers"
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
 import { PageHead, QuietEmpty, personPhoto } from "../kit";
+import { LoadErrorAlert } from "../LoadErrorAlert";
 import { ListCard, ListRow, ListSection, RoundAvatar, cardSx, headSx, screenSx } from "../ListCard";
 import { getInitials } from "../util";
 import { reachWays } from "../../helpers/memberMe";
@@ -35,11 +36,17 @@ export const CommunityDetail = ({ id, config: _config }: Props) => {
   const tc = mobileTheme.colors;
   const router = useRouter();
 
-  const { data: personData, isLoading: personLoading } = useQuery<PersonWithPrivacy | null>({
+  const { data: personData, isLoading: personLoading, isError: personFailed, refetch: refetchPerson } = useQuery<PersonWithPrivacy | null>({
     queryKey: ["community-person", id],
     queryFn: async () => {
-      const data = await ApiHelper.get(`/people/${id}`, "MembershipApi");
-      return data || null;
+      try {
+        const data = await ApiHelper.get(`/people/${id}`, "MembershipApi");
+        return data || null;
+      } catch (e) {
+        // A person who is not there is "not found"; anything else (no signal, server trouble) is a load error with Try again.
+        if (/not found/i.test(String((e as Error)?.message || ""))) return null;
+        throw e;
+      }
     },
     enabled: !!id
   });
@@ -87,6 +94,15 @@ export const CommunityDetail = ({ id, config: _config }: Props) => {
             <Skeleton variant="text" width="30%" height={18} />
           </Box>
         </Box>
+      </Box>
+    );
+  }
+
+  if (person === null && personFailed) {
+    return (
+      <Box data-testid="person-load-error" sx={screenSx}>
+        <PageHead title={Locale.label("mobile.screenTitles.directory")} sx={headSx} />
+        <Box sx={{ ...cardSx, p: "16px" }}><LoadErrorAlert onRetry={() => refetchPerson()} /></Box>
       </Box>
     );
   }
