@@ -180,6 +180,7 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
     if (typeof window === "undefined") return;
     let stored: string | null = null;
     try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
     if (stored === "light" || stored === "dark") {
       setModeState(stored);
       setFollowsSystem(false);
@@ -196,7 +197,6 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
     if (typeof document === "undefined") return;
     document.documentElement.setAttribute("data-mobile-theme", mode);
     return () => { document.documentElement.removeAttribute("data-mobile-theme"); };
@@ -204,8 +204,17 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
 
   const setMode = useCallback((next: MobileThemeMode) => {
     setModeState(next);
+    setFollowsSystem(false);
     try { window.localStorage.setItem(STORAGE_KEY, next); } catch { }
   }, []);
+
+  const setPreference = useCallback((next: MobileThemePreference) => {
+    if (next !== "auto") { setMode(next); return; }
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { }
+    setFollowsSystem(true);
+    setModeState(window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }, [setMode]);
+  const preference: MobileThemePreference = followsSystem ? "auto" : mode;
 
   const toggle = useCallback(() => {
     setModeState(prev => {
@@ -213,6 +222,7 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
       try { window.localStorage.setItem(STORAGE_KEY, next); } catch { }
       return next;
     });
+    setFollowsSystem(false);
   }, []);
 
   const vars = useMemo(() => buildThemeVars(mode, config), [mode, config]);
@@ -222,25 +232,15 @@ export const MobileThemeProvider: React.FC<{ children: React.ReactNode; config?:
     const light = a?.logoLight ? { src: a.logoLight, chip: "#FFFFFF" } : undefined;
     const dark = a?.logoDark ? { src: a.logoDark, chip: "#141b24" } : undefined;
     const pick = (bg: string): BrandLogo | undefined => {
-    setFollowsSystem(false);
       const [match, other] = isDark(bg) ? [dark, light] : [light, dark];
       return match ? { src: match.src } : other;
     };
-  const setPreference = useCallback((next: MobileThemePreference) => {
-    if (next !== "auto") { setMode(next); return; }
-    try { window.localStorage.removeItem(STORAGE_KEY); } catch { }
-    setFollowsSystem(true);
-    setModeState(window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  }, [setMode]);
-  const preference: MobileThemePreference = followsSystem ? "auto" : mode;
-
     return { bar: pick(vars["--mb-background"]), header: pick(vars["--mb-header"]) };
   }, [config, vars]);
   const value = useMemo<MobileThemeContextValue>(() => ({ mode, preference, setPreference, toggle, setMode, logos }), [mode, preference, setPreference, toggle, setMode, logos]);
   const muiTheme = useMemo(() => createTheme({
     palette: {
       mode,
-    setFollowsSystem(false);
       primary: { main: vars["--mb-primary"], contrastText: vars["--mb-on-primary"] },
       secondary: { main: vars["--mb-secondary"] },
       background: { default: vars["--mb-background"], paper: vars["--mb-surface"] },
