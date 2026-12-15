@@ -4,6 +4,11 @@ import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { accent as deriveAccent, isValidHex, shade, tint } from "@/helpers/colorTints";
 import { sanitizeCustomCss } from "@/helpers/customContentSecurity";
 import React from "react";
+import { CORNERSTONE_KEY } from "@/templates/cornerstone";
+import { CORNERSTONE_CSS } from "@/templates/cornerstoneCss";
+
+// The Cornerstone template brings its own type: headings, body and the script used for "Welcome to".
+const CORNERSTONE_FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Outfit:wght@300;400;500;600&family=Great+Vibes&display=swap";
 
 interface Props { config: ConfigurationInterface }
 
@@ -31,6 +36,7 @@ interface ThemePalette {
   radius?: Partial<typeof RADIUS_DEFAULTS>;
   shadow?: Partial<typeof SHADOW_DEFAULTS>;
   typeScale?: number | string;
+  template?: string; // a starter template whose look the site keeps (Flock & Fund: "cornerstone")
 }
 
 interface ThemeFonts {
@@ -70,13 +76,15 @@ export const Theme: React.FC<Props> = (props) => {
     paletteExtras = palette;
   }
 
+  const isCornerstone = paletteExtras.template === CORNERSTONE_KEY;
+
   if (props.config.globalStyles?.fonts) {
     let fonts: ThemeFonts = {};
     try { fonts = JSON.parse(props.config.globalStyles.fonts) || {}; } catch { /* malformed JSON */ }
     if (fonts.heading) pushKV(lines, "--headingFont", `'${fonts.heading}'`);
     if (fonts.body) pushKV(lines, "--bodyFont", `'${fonts.body}'`);
-    if (fonts.heading && fonts.heading !== "Roboto") googleFonts.push(fonts.heading);
-    if (fonts.body && fonts.body !== "Roboto" && fonts.body !== fonts.heading) googleFonts.push(fonts.body);
+    if (fonts.heading && fonts.heading !== "Roboto" && !isCornerstone) googleFonts.push(fonts.heading);
+    if (fonts.body && fonts.body !== "Roboto" && fonts.body !== fonts.heading && !isCornerstone) googleFonts.push(fonts.body);
   }
 
   if (props.config.appTheme?.light) {
@@ -136,7 +144,8 @@ export const Theme: React.FC<Props> = (props) => {
   const customCss = sanitizeCustomCss(props.config.globalStyles?.customCss || "").replace(/@import[^;]*;?/gi, (stmt) => { cssImports.push(stmt); return ""; });
   if (customCss.trim()) lines.push(customCss);
 
-  const css = cssImports.map(i => i.endsWith(";") ? i : i + ";").join(" ") + ":root { " + lines.join("\n") + " } " + navRules.join("\n");
+  // The template's look sits outside :root and before the church's own CSS, so that CSS still wins.
+  const css = cssImports.map(i => i.endsWith(";") ? i : i + ";").join(" ") + (isCornerstone ? CORNERSTONE_CSS : "") + ":root { " + lines.join("\n") + " } " + navRules.join("\n");
 
   // Rendered as a hoisted <link> below so fonts ship in the initial HTML (no FOUT/CLS).
   let googleFontsUrl = "";
@@ -174,6 +183,7 @@ export const Theme: React.FC<Props> = (props) => {
   return (<>
     {/* Plain style tag: styled-jsx only compiles literal children, so `<style jsx>{css}` rendered empty. */}
     <style type="text/css">{css}</style>
+    {isCornerstone && <link rel="stylesheet" href={CORNERSTONE_FONTS} precedence="default" />}
     {googleFontsUrl && <>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
