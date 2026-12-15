@@ -30,3 +30,6 @@ export const blockLabel = (name: string | undefined, withName: string, plain: st
 
 /** The words the server sends back when a message was refused for its words, if that is why. */
 export const refusedForWords = (err: unknown) => /objectionable|can't be posted/i.test(String((err as { message?: string })?.message ?? err ?? ""));
+
+/** The server refuses a private message across a block, either way round ("blocked" in its reply). */
+export const refusedForBlock = (err: unknown) => /\bblocked\b/i.test(String((err as { message?: string })?.message ?? err ?? ""));

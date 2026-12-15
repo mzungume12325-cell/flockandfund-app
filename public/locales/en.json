@@ -1169,6 +1169,7 @@
       "blockedOn": "Blocked {}",
       "blockedTitle": "Blocked people",
       "cancel": "Cancel",
+      "cantMessage": "You can't send messages to this person.",
       "danger": "If someone is in danger, also talk to a church leader or call 911.",
       "done": "Done",
       "noteLabel": "Anything else we should know? (optional)",

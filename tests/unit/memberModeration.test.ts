@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { REPORT_REASONS, blockLabel, canReportMessage, refusedForWords, reportBody, withoutBlocked } from "../../src/app/[sdSlug]/mobile/helpers/memberModeration.ts";
+import { REPORT_REASONS, blockLabel, canReportMessage, refusedForBlock, refusedForWords, reportBody, withoutBlocked } from "../../src/app/[sdSlug]/mobile/helpers/memberModeration.ts";
 
 describe("Report and Block in the member app", () => {
   it("leaves out messages from people I blocked, keeping ones with no sender", () => {
@@ -32,5 +32,11 @@ describe("Report and Block in the member app", () => {
   it("knows a message refused for its words", () => {
     assert.equal(refusedForWords(new Error("{\"error\":\"objectionable\"}")), true);
     assert.equal(refusedForWords(new Error("network")), false);
+  });
+
+  it("knows a private message refused because of a block", () => {
+    assert.equal(refusedForBlock(new Error("blocked")), true);
+    assert.equal(refusedForBlock(new Error("{\"error\":\"blocked\"}")), true);
+    assert.equal(refusedForBlock(new Error("ageRestricted")), false);
   });
 });

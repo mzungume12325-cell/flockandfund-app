@@ -10,6 +10,8 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EmojiEmotionsOutlinedIcon from "@mui/icons-material/EmojiEmotionsOutlined";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import BlockIcon from "@mui/icons-material/Block";
 import { Emojis } from "@/components/video/chat";
 import { ApiHelper, Locale, SocketHelper, SubscriptionManager, UserHelper } from "@churchapps/apphelper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +23,8 @@ import { PersonAvatar, QuietEmpty, TextLink } from "../kit";
 import { enterSends, formatMessageTime } from "../util";
 import { useFormattingShortcuts } from "../FormattingPopup";
 import { MarkdownMessage } from "../MarkdownMessage";
+import { BlockSheet, ReportSheet, type ReportTarget } from "../group/ReportBlockSheets";
+import { blockLabel, canReportMessage, refusedForBlock, refusedForWords } from "../../helpers/memberModeration";
 
 interface Props {
   id: string;
@@ -56,6 +60,9 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
   const [confirmDelete, setConfirmDelete] = React.useState<MessageInterface | null>(null);
   const [emojiAnchor, setEmojiAnchor] = React.useState<HTMLElement | null>(null);
   const [viewportHeight, setViewportHeight] = React.useState<number | null>(null);
+  // Report and Block (App Review guideline 1.2; Figma 112:245, 112:321, 112:481), the same sheets as the group chat.
+  const [reportTarget, setReportTarget] = React.useState<ReportTarget | null>(null);
+  const [blockTarget, setBlockTarget] = React.useState<{ personId: string; name?: string } | null>(null);
 
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
@@ -306,8 +313,8 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
           "MessagingApi"
         );
         await loadMessages();
-      } catch {
-        setError(Locale.label("mobile.details.messageFailed"));
+      } catch (e) {
+        setError(refusedForWords(e) ? Locale.label("mobile.moderation.refusedWords") : Locale.label("mobile.details.messageFailed"));
         setEditingId(idToEdit);
         setText(content);
       } finally {
@@ -342,6 +349,8 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
       const reason = (e as Error)?.message;
       if (reason === "ageRestricted") setError(Locale.label("mobile.details.messageBlockedAge"));
       else if (reason === "messagingDisabled") setError(Locale.label("mobile.details.messageBlockedDisabled"));
+      else if (refusedForWords(e)) setError(Locale.label("mobile.moderation.refusedWords"));
+      else if (refusedForBlock(e)) setError(Locale.label("mobile.moderation.cantMessage"));
       else setError(Locale.label("mobile.details.messageFailed"));
 
       setPending((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -390,6 +399,26 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
   };
 
   const name = person?.name?.display || Locale.label("mobile.details.conversation");
+  const senderName = (m: MessageInterface) => m.person?.name?.display || (m.personId === id ? person?.name?.display : "") || "";
+
+  const handleReport = (m: MessageInterface) => {
+    setMenuAnchor(null);
+    if (!m.id || !m.personId) return;
+    setReportTarget({ messageId: m.id, personId: m.personId, name: senderName(m), content: m.content, when: formatMessageTime(m.timeSent) });
+  };
+
+  const handleBlock = (m: { personId?: string }) => {
+    setMenuAnchor(null);
+    setReportTarget(null);
+    if (m.personId) setBlockTarget({ personId: m.personId, name: m.personId === id ? person?.name?.display : undefined });
+  };
+
+  // Their messages are gone for me and neither of us can write here any more, so go back to the list (the thread drops out of it).
+  const handleBlocked = () => {
+    setBlockTarget(null);
+    queryClient.invalidateQueries({ queryKey: ["mobile-message-conversation", conversationId] });
+    router.push("/mobile/messages");
+  };
 
   // Image links show as images under the text; other URLs stay inline and autolink.
   const renderMessageContent = (content: string) => {
@@ -409,23 +438,26 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
   const renderBubble = (m: MessageInterface, index: number) => {
     const mine = m.personId === myPersonId;
     const isPersisted = !!m.id && !m.id.startsWith("temp-");
-    const showActions = mine && isPersisted;
+    const theirs = isPersisted && canReportMessage(m, myPersonId);
+    const showActions = (mine && isPersisted) || theirs;
+    const actionsButton = showActions && (
+      <IconButton
+        size="small"
+        aria-label={Locale.label("mobile.details.messageActions")}
+        onClick={(e) => setMenuAnchor({ el: e.currentTarget, message: m })}
+        data-testid={`message-actions-${m.id}`}
+        sx={{ color: tc.textSecondary, p: "4px" }}
+      >
+        <MoreVertIcon sx={{ fontSize: 18 }} />
+      </IconButton>
+    );
 
     return (
       <Box
         key={m.id || index}
         sx={{ display: "flex", width: "100%", minWidth: 0, alignItems: "center", justifyContent: mine ? "flex-end" : "flex-start", gap: "2px", mb: "8px" }}
       >
-        {showActions && (
-          <IconButton
-            size="small"
-            aria-label={Locale.label("mobile.details.messageActions")}
-            onClick={(e) => setMenuAnchor({ el: e.currentTarget, message: m })}
-            sx={{ color: tc.textSecondary, p: "4px" }}
-          >
-            <MoreVertIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        )}
+        {mine && actionsButton}
         <Box sx={{ maxWidth: "80%", minWidth: 0, display: "flex", flexDirection: "column", alignItems: mine ? "flex-end" : "flex-start" }}>
           <Box
             sx={{
@@ -447,6 +479,7 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
           </Box>
           <Typography data-testid="message-time" sx={{ fontSize: 12, color: tc.textSecondary, mt: "2px" }}>{formatMessageTime(m.timeSent)}</Typography>
         </Box>
+        {!mine && actionsButton}
       </Box>
     );
   };
@@ -606,15 +639,30 @@ export const MessageConversation = ({ id, config: _config }: Props) => {
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
       >
-        <MenuItem onClick={() => menuAnchor && handleStartEdit(menuAnchor.message)}>
-          <EditIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
-          {Locale.label("mobile.details.edit")}
-        </MenuItem>
-        <MenuItem onClick={() => menuAnchor && handleRequestDelete(menuAnchor.message)}>
-          <DeleteOutlineIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
-          {Locale.label("mobile.details.delete")}
-        </MenuItem>
+        {menuAnchor && canReportMessage(menuAnchor.message, myPersonId) && [
+          <MenuItem key="report" onClick={() => menuAnchor && handleReport(menuAnchor.message)} data-testid="message-report">
+            <FlagOutlinedIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
+            {Locale.label("mobile.moderation.reportMessage")}
+          </MenuItem>,
+          <MenuItem key="block" onClick={() => menuAnchor && handleBlock(menuAnchor.message)} data-testid="message-block" sx={{ color: tc.error }}>
+            <BlockIcon sx={{ fontSize: 18, mr: 1, color: tc.error }} />
+            {blockLabel(senderName(menuAnchor.message), Locale.label("mobile.moderation.blockName"), Locale.label("mobile.moderation.block"))}
+          </MenuItem>
+        ]}
+        {menuAnchor?.message.personId === myPersonId && [
+          <MenuItem key="edit" onClick={() => menuAnchor && handleStartEdit(menuAnchor.message)}>
+            <EditIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
+            {Locale.label("mobile.details.edit")}
+          </MenuItem>,
+          <MenuItem key="delete" onClick={() => menuAnchor && handleRequestDelete(menuAnchor.message)}>
+            <DeleteOutlineIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
+            {Locale.label("mobile.details.delete")}
+          </MenuItem>
+        ]}
       </Menu>
+
+      <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} onBlock={(t) => handleBlock(t)} />
+      <BlockSheet target={blockTarget} onClose={() => setBlockTarget(null)} onBlocked={handleBlocked} />
 
       <Dialog open={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
         <DialogTitle>{Locale.label("mobile.details.confirmDeleteTitle")}</DialogTitle>
