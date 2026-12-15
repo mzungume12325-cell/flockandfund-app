@@ -1950,6 +1950,24 @@
       "writeNew": "Yeni bir şarkı yaz",
       "writeNewHelp": "Sözleri yazın ve akorları dokunarak ekleyin.",
       "yourSongs": "Şarkılarınız"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "{} kaynaklı SMS'ler",
+      "agree": "Kilise haberlerini, hatırlatmaları ve programları bana SMS ile gönderin",
+      "to": "Alıcı: {}",
+      "change": "Değiştir",
+      "saving": "Kaydediliyor",
+      "terms": "Ayda en fazla 8 SMS. Mesaj ve veri ücretleri uygulanabilir. Yardım için HELP, istediğiniz zaman durdurmak için STOP yazarak yanıtlayın. Numaranız asla paylaşılmaz.",
+      "agreedOn": "{} tarihinde onay verdiniz",
+      "stopped": "SMS'lerimize STOP yanıtı verdiniz. Yeniden almak için {} numarasına START gönderin.",
+      "stoppedNoNumber": "SMS'lerimize STOP yanıtı verdiniz. Yeniden almak için kilisenin numarasına START gönderin.",
+      "noPhone": "Kilisenizden SMS almak için cep telefonu numaranızı ekleyin.",
+      "addPhone": "Cep telefonu numarası ekle",
+      "saveError": "Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+      "sheetTitle": "SMS'lere kaydoldunuz",
+      "sheetSent": "Onaylamak için az önce {} numarasına bir SMS gönderdik.",
+      "done": "Tamam"
     }
   },
   "pageSlug": {

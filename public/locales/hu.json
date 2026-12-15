@@ -1950,6 +1950,24 @@
       "writeNew": "Új dal írása",
       "writeNewHelp": "Írd be a szöveget, és koppintással tedd be az akkordokat.",
       "yourSongs": "Dalaid"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS-ek innen: {}",
+      "agree": "Kérem SMS-ben a gyülekezet híreit, emlékeztetőit és beosztásait",
+      "to": "Ide: {}",
+      "change": "Módosítás",
+      "saving": "Mentés",
+      "terms": "Legfeljebb havi 8 SMS. Üzenet- és adatforgalmi díjak felmerülhetnek. Segítségért válaszolj HELP, leiratkozáshoz bármikor STOP szóval. A számodat soha nem adjuk ki.",
+      "agreedOn": "Ekkor egyeztél bele: {}",
+      "stopped": "STOP-pal válaszoltál az SMS-einkre. Ha újra kérnéd őket, küldd el a START szót ide: {}.",
+      "stoppedNoNumber": "STOP-pal válaszoltál az SMS-einkre. Ha újra kérnéd őket, küldd el a START szót a gyülekezet számára.",
+      "noPhone": "Add meg a mobilszámodat, hogy SMS-eket kapj a gyülekezetedtől.",
+      "addPhone": "Mobilszám hozzáadása",
+      "saveError": "Nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.",
+      "sheetTitle": "Feliratkoztál az SMS-ekre",
+      "sheetSent": "Most küldtünk egy megerősítő SMS-t ide: {}.",
+      "done": "Kész"
     }
   },
   "pageSlug": {

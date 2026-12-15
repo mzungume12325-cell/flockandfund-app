@@ -1950,6 +1950,24 @@
       "writeNew": "Napísať novú pieseň",
       "writeNewHelp": "Napíšte text a ťuknutím vložte akordy.",
       "yourSongs": "Vaše piesne"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS od {}",
+      "agree": "Posielajte mi SMS s novinkami zo zboru, pripomienkami a rozpismi",
+      "to": "Na {}",
+      "change": "Zmeniť",
+      "saving": "Ukladá sa",
+      "terms": "Najviac 8 SMS mesačne. Môžu sa účtovať poplatky za správy a dáta. Odpovedzte HELP pre pomoc, STOP pre ukončenie kedykoľvek. Vaše číslo nikdy nezdieľame.",
+      "agreedOn": "Súhlas ste udelili {}",
+      "stopped": "Na naše SMS ste odpovedali STOP. Ak ich chcete znova dostávať, pošlite START na {}.",
+      "stoppedNoNumber": "Na naše SMS ste odpovedali STOP. Ak ich chcete znova dostávať, pošlite START na číslo zboru.",
+      "noPhone": "Pridajte svoje mobilné číslo, aby ste dostávali SMS od svojho zboru.",
+      "addPhone": "Pridať mobilné číslo",
+      "saveError": "Nepodarilo sa uložiť. Skontrolujte pripojenie a skúste to znova.",
+      "sheetTitle": "Ste prihlásení na odber SMS",
+      "sheetSent": "Práve sme poslali SMS na {} na potvrdenie.",
+      "done": "Hotovo"
     }
   },
   "pageSlug": {

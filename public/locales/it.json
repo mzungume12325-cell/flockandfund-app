@@ -1950,6 +1950,24 @@
       "writeNew": "Scrivi un nuovo canto",
       "writeNewHelp": "Scrivi il testo e inserisci gli accordi con un tocco.",
       "yourSongs": "I tuoi canti"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS da {}",
+      "agree": "Mandami via SMS notizie della chiesa, promemoria e programmi",
+      "to": "Al {}",
+      "change": "Cambia",
+      "saving": "Salvataggio",
+      "terms": "Fino a 8 SMS al mese. Potrebbero essere applicati costi per messaggi e dati. Rispondi HELP per assistenza, STOP per smettere in qualsiasi momento. Il tuo numero non viene mai condiviso.",
+      "agreedOn": "Hai accettato il {}",
+      "stopped": "Hai risposto STOP ai nostri SMS. Per riceverli di nuovo, invia START al {}.",
+      "stoppedNoNumber": "Hai risposto STOP ai nostri SMS. Per riceverli di nuovo, invia START al numero della chiesa.",
+      "noPhone": "Aggiungi il tuo numero di cellulare per ricevere SMS dalla tua chiesa.",
+      "addPhone": "Aggiungi un numero di cellulare",
+      "saveError": "Non è stato possibile salvare. Controlla la connessione e riprova.",
+      "sheetTitle": "Sei iscritto agli SMS",
+      "sheetSent": "Abbiamo appena inviato un SMS al {} per conferma.",
+      "done": "Fatto"
     }
   },
   "pageSlug": {

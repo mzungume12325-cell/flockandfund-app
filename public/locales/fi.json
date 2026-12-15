@@ -1950,6 +1950,24 @@
       "writeNew": "Kirjoita uusi laulu",
       "writeNewHelp": "Kirjoita sanat ja napauta soinnut paikoilleen.",
       "yourSongs": "Laulusi"
+    },
+    "textsConsent": {
+      "section": "Tekstiviestit",
+      "title": "Tekstiviestit: {}",
+      "agree": "Lähetä minulle seurakunnan uutisia, muistutuksia ja aikatauluja tekstiviestillä",
+      "to": "Numeroon {}",
+      "change": "Vaihda",
+      "saving": "Tallennetaan",
+      "terms": "Enintään 8 viestiä kuukaudessa. Viesti- ja datamaksuja voi tulla. Vastaa HELP saadaksesi apua tai STOP lopettaaksesi milloin tahansa. Numeroasi ei koskaan jaeta.",
+      "agreedOn": "Annoit suostumuksen {}",
+      "stopped": "Vastasit viesteihimme STOP. Saat ne taas lähettämällä START numeroon {}.",
+      "stoppedNoNumber": "Vastasit viesteihimme STOP. Saat ne taas lähettämällä START seurakunnan numeroon.",
+      "noPhone": "Lisää matkapuhelinnumerosi, niin saat tekstiviestejä seurakunnaltasi.",
+      "addPhone": "Lisää matkapuhelinnumero",
+      "saveError": "Tallennus ei onnistunut. Tarkista yhteytesi ja yritä uudelleen.",
+      "sheetTitle": "Olet tilannut tekstiviestit",
+      "sheetSent": "Lähetimme juuri vahvistusviestin numeroon {}.",
+      "done": "Valmis"
     }
   },
   "pageSlug": {

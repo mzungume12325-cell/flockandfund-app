@@ -1950,6 +1950,24 @@
       "writeNew": "Skriv en ny sang",
       "writeNewHelp": "Skriv teksten, og sæt akkorderne ind.",
       "yourSongs": "Dine sange"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS fra {}",
+      "agree": "Send mig nyheder fra kirken, påmindelser og planer på SMS",
+      "to": "Til {}",
+      "change": "Skift",
+      "saving": "Gemmer",
+      "terms": "Op til 8 SMS'er om måneden. Der kan være udgifter til beskeder og data. Svar HELP for hjælp, STOP for at stoppe når som helst. Dit nummer deles aldrig.",
+      "agreedOn": "Du sagde ja den {}",
+      "stopped": "Du svarede STOP på vores SMS'er. Send START til {} for at få dem igen.",
+      "stoppedNoNumber": "Du svarede STOP på vores SMS'er. Send START til kirkens nummer for at få dem igen.",
+      "noPhone": "Tilføj dit mobilnummer for at få SMS'er fra din kirke.",
+      "addPhone": "Tilføj et mobilnummer",
+      "saveError": "Det kunne ikke gemmes. Tjek din forbindelse, og prøv igen.",
+      "sheetTitle": "Du er tilmeldt SMS'er",
+      "sheetSent": "Vi har lige sendt en SMS til {} som bekræftelse.",
+      "done": "Færdig"
     }
   },
   "pageSlug": {

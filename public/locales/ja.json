@@ -1950,6 +1950,24 @@
       "writeNew": "新しい曲を書く",
       "writeNewHelp": "歌詞を入力して、コードをタップで入れます。",
       "yourSongs": "あなたの曲"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "{}からのSMS",
+      "agree": "教会のお知らせ、リマインダー、予定をSMSで受け取る",
+      "to": "送信先：{}",
+      "change": "変更",
+      "saving": "保存中",
+      "terms": "月に最大8通。メッセージ料金とデータ料金がかかる場合があります。ヘルプはHELP、配信停止はいつでもSTOPと返信してください。電話番号が共有されることはありません。",
+      "agreedOn": "{}に同意しました",
+      "stopped": "SMSにSTOPと返信されました。再び受け取るには、{}にSTARTと送信してください。",
+      "stoppedNoNumber": "SMSにSTOPと返信されました。再び受け取るには、教会の番号にSTARTと送信してください。",
+      "noPhone": "教会からSMSを受け取るには、携帯電話番号を追加してください。",
+      "addPhone": "携帯電話番号を追加",
+      "saveError": "保存できませんでした。接続を確認して、もう一度お試しください。",
+      "sheetTitle": "SMSの受信を登録しました",
+      "sheetSent": "確認のため、{}にSMSを送信しました。",
+      "done": "完了"
     }
   },
   "pageSlug": {

@@ -1950,6 +1950,24 @@
       "writeNew": "Napiši novo pesem",
       "writeNewHelp": "Vpišite besedilo in s tapom dodajte akorde.",
       "yourSongs": "Vaše pesmi"
+    },
+    "textsConsent": {
+      "section": "SMS-sporočila",
+      "title": "SMS-sporočila od {}",
+      "agree": "Pošiljajte mi novice cerkve, opomnike in razporede po SMS-u",
+      "to": "Na {}",
+      "change": "Spremeni",
+      "saving": "Shranjevanje",
+      "terms": "Največ 8 sporočil na mesec. Lahko se zaračunajo stroški sporočil in prenosa podatkov. Za pomoč odgovorite HELP, za odjavo kadar koli STOP. Vaše številke nikoli ne delimo.",
+      "agreedOn": "Strinjali ste se {}",
+      "stopped": "Na naša sporočila ste odgovorili STOP. Če jih želite spet prejemati, pošljite START na {}.",
+      "stoppedNoNumber": "Na naša sporočila ste odgovorili STOP. Če jih želite spet prejemati, pošljite START na številko cerkve.",
+      "noPhone": "Dodajte svojo mobilno številko, da boste prejemali SMS-sporočila svoje cerkve.",
+      "addPhone": "Dodaj mobilno številko",
+      "saveError": "Shranjevanje ni uspelo. Preverite povezavo in poskusite znova.",
+      "sheetTitle": "Prijavljeni ste na SMS-sporočila",
+      "sheetSent": "Pravkar smo poslali sporočilo na {} v potrditev.",
+      "done": "Končano"
     }
   },
   "pageSlug": {

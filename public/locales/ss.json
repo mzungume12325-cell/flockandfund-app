@@ -1950,6 +1950,24 @@
       "writeNew": "Bhala lingoma lelisha",
       "writeNewHelp": "Bhala emavi bese ufaka ema-chord ngekutsintsa.",
       "yourSongs": "Tingoma takho"
+    },
+    "textsConsent": {
+      "section": "Imilayeto",
+      "title": "Imilayeto levela ku-{}",
+      "agree": "Ngitfumelele tindzaba telibandla, tikhumbuto nemaphrogremu ngemlayeto",
+      "to": "Ku-{}",
+      "change": "Shintja",
+      "saving": "Iyalondvolota",
+      "terms": "Kufika ku-8 imilayeto ngenyanga. Kungahle kubhadalwe imali yemilayeto nedatha. Phendvula ngu-HELP kute usitwe, ngu-STOP kute uyekise nobe nini. Inombolo yakho ayikaze yabelwane.",
+      "agreedOn": "Uvumile mhla ka-{}",
+      "stopped": "Uphendvule ngu-STOP emilayetweni yetfu. Kute uphindze uyitfole, tfumela START ku-{}.",
+      "stoppedNoNumber": "Uphendvule ngu-STOP emilayetweni yetfu. Kute uphindze uyitfole, tfumela START kunombolo yelibandla.",
+      "noPhone": "Faka inombolo yakho yeselula kute utfole imilayeto levela elibandleni lakho.",
+      "addPhone": "Faka inombolo yeselula",
+      "saveError": "Akukhonakalanga kulondvolota. Hlola luxhumano lwakho bese uzama futsi.",
+      "sheetTitle": "Ubhalisele imilayeto",
+      "sheetSent": "Sisandza kutfumela umlayeto ku-{} kute kucinisekiswe.",
+      "done": "Kuphelile"
     }
   },
   "pageSlug": {

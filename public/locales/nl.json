@@ -1950,6 +1950,24 @@
       "writeNew": "Een nieuw lied schrijven",
       "writeNewHelp": "Typ de tekst en tik de akkoorden erin.",
       "yourSongs": "Je liederen"
+    },
+    "textsConsent": {
+      "section": "Sms",
+      "title": "Sms'jes van {}",
+      "agree": "Stuur me kerknieuws, herinneringen en roosters per sms",
+      "to": "Naar {}",
+      "change": "Wijzigen",
+      "saving": "Opslaan",
+      "terms": "Maximaal 8 sms'jes per maand. Er kunnen kosten voor berichten en data gelden. Antwoord HELP voor hulp, STOP om op elk moment te stoppen. Je nummer wordt nooit gedeeld.",
+      "agreedOn": "Je hebt ingestemd op {}",
+      "stopped": "Je hebt STOP geantwoord op onze sms'jes. Wil je ze weer ontvangen? Sms START naar {}.",
+      "stoppedNoNumber": "Je hebt STOP geantwoord op onze sms'jes. Wil je ze weer ontvangen? Sms START naar het nummer van de kerk.",
+      "noPhone": "Voeg je mobiele nummer toe om sms'jes van je kerk te krijgen.",
+      "addPhone": "Mobiel nummer toevoegen",
+      "saveError": "Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
+      "sheetTitle": "Je bent aangemeld voor sms'jes",
+      "sheetSent": "We hebben net een sms naar {} gestuurd ter bevestiging.",
+      "done": "Klaar"
     }
   },
   "pageSlug": {

@@ -1950,6 +1950,24 @@
       "writeNew": "Scrieți o cântare nouă",
       "writeNewHelp": "Scrieți versurile și adăugați acordurile atingând.",
       "yourSongs": "Cântările dvs."
+    },
+    "textsConsent": {
+      "section": "SMS-uri",
+      "title": "SMS-uri de la {}",
+      "agree": "Trimiteți-mi prin SMS noutăți de la biserică, mementouri și programe",
+      "to": "Către {}",
+      "change": "Schimbați",
+      "saving": "Se salvează",
+      "terms": "Până la 8 SMS-uri pe lună. Se pot aplica tarife pentru mesaje și date. Răspundeți HELP pentru ajutor, STOP pentru a opri oricând. Numărul dumneavoastră nu este distribuit niciodată.",
+      "agreedOn": "Ați fost de acord pe {}",
+      "stopped": "Ați răspuns STOP la SMS-urile noastre. Pentru a le primi din nou, trimiteți START la {}.",
+      "stoppedNoNumber": "Ați răspuns STOP la SMS-urile noastre. Pentru a le primi din nou, trimiteți START la numărul bisericii.",
+      "noPhone": "Adăugați numărul de mobil pentru a primi SMS-uri de la biserica dumneavoastră.",
+      "addPhone": "Adăugați un număr de mobil",
+      "saveError": "Nu s-a putut salva. Verificați conexiunea și încercați din nou.",
+      "sheetTitle": "V-ați abonat la SMS-uri",
+      "sheetSent": "Tocmai am trimis un SMS la {} pentru confirmare.",
+      "done": "Gata"
     }
   },
   "pageSlug": {

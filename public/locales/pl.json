@@ -1950,6 +1950,24 @@
       "writeNew": "Napisz nową pieśń",
       "writeNewHelp": "Wpisz słowa i dodaj akordy dotknięciem.",
       "yourSongs": "Twoje pieśni"
+    },
+    "textsConsent": {
+      "section": "SMS-y",
+      "title": "SMS-y od {}",
+      "agree": "Wysyłaj mi SMS-em wiadomości z kościoła, przypomnienia i grafiki",
+      "to": "Na numer {}",
+      "change": "Zmień",
+      "saving": "Zapisywanie",
+      "terms": "Do 8 SMS-ów miesięcznie. Mogą obowiązywać opłaty za wiadomości i dane. Odpowiedz HELP, aby uzyskać pomoc, lub STOP, aby w każdej chwili zrezygnować. Twój numer nigdy nie jest udostępniany.",
+      "agreedOn": "Zgoda wyrażona {}",
+      "stopped": "Na nasze SMS-y odpowiedziano STOP. Aby znów je otrzymywać, wyślij START na numer {}.",
+      "stoppedNoNumber": "Na nasze SMS-y odpowiedziano STOP. Aby znów je otrzymywać, wyślij START na numer kościoła.",
+      "noPhone": "Dodaj numer komórkowy, aby otrzymywać SMS-y od swojego kościoła.",
+      "addPhone": "Dodaj numer komórkowy",
+      "saveError": "Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.",
+      "sheetTitle": "Zapisano na SMS-y",
+      "sheetSent": "Właśnie wysłaliśmy SMS na numer {}, aby to potwierdzić.",
+      "done": "Gotowe"
     }
   },
   "pageSlug": {

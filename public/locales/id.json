@@ -1950,6 +1950,24 @@
       "writeNew": "Tulis lagu baru",
       "writeNewHelp": "Ketik liriknya dan tambahkan kuncinya dengan mengetuk.",
       "yourSongs": "Lagu Anda"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS dari {}",
+      "agree": "Kirimi saya kabar gereja, pengingat, dan jadwal lewat SMS",
+      "to": "Ke {}",
+      "change": "Ubah",
+      "saving": "Menyimpan",
+      "terms": "Maksimal 8 SMS per bulan. Biaya pesan dan data mungkin berlaku. Balas HELP untuk bantuan, STOP untuk berhenti kapan saja. Nomor Anda tidak pernah dibagikan.",
+      "agreedOn": "Anda setuju pada {}",
+      "stopped": "Anda membalas STOP ke SMS kami. Untuk menerimanya lagi, kirim START ke {}.",
+      "stoppedNoNumber": "Anda membalas STOP ke SMS kami. Untuk menerimanya lagi, kirim START ke nomor gereja.",
+      "noPhone": "Tambahkan nomor ponsel Anda untuk menerima SMS dari gereja Anda.",
+      "addPhone": "Tambahkan nomor ponsel",
+      "saveError": "Tidak dapat menyimpan. Periksa koneksi Anda dan coba lagi.",
+      "sheetTitle": "Anda sudah terdaftar untuk SMS",
+      "sheetSent": "Kami baru saja mengirim SMS ke {} untuk konfirmasi.",
+      "done": "Selesai"
     }
   },
   "pageSlug": {

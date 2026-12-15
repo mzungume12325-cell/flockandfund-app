@@ -1950,6 +1950,24 @@
       "writeNew": "Viết bài hát mới",
       "writeNewHelp": "Gõ lời và chạm để thêm hợp âm.",
       "yourSongs": "Bài hát của bạn"
+    },
+    "textsConsent": {
+      "section": "Tin nhắn",
+      "title": "Tin nhắn từ {}",
+      "agree": "Nhắn tin cho tôi về tin tức hội thánh, lời nhắc và lịch",
+      "to": "Đến {}",
+      "change": "Đổi",
+      "saving": "Đang lưu",
+      "terms": "Tối đa 8 tin nhắn mỗi tháng. Có thể phát sinh phí tin nhắn và dữ liệu. Trả lời HELP để được trợ giúp, STOP để dừng bất cứ lúc nào. Số của bạn không bao giờ được chia sẻ.",
+      "agreedOn": "Bạn đã đồng ý vào {}",
+      "stopped": "Bạn đã trả lời STOP cho tin nhắn của chúng tôi. Để nhận lại, hãy nhắn START đến {}.",
+      "stoppedNoNumber": "Bạn đã trả lời STOP cho tin nhắn của chúng tôi. Để nhận lại, hãy nhắn START đến số của hội thánh.",
+      "noPhone": "Thêm số di động của bạn để nhận tin nhắn từ hội thánh.",
+      "addPhone": "Thêm số di động",
+      "saveError": "Không lưu được. Hãy kiểm tra kết nối và thử lại.",
+      "sheetTitle": "Bạn đã đăng ký nhận tin nhắn",
+      "sheetSent": "Chúng tôi vừa gửi tin nhắn đến {} để xác nhận.",
+      "done": "Xong"
     }
   },
   "pageSlug": {

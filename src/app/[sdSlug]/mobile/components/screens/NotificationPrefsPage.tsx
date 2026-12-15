@@ -16,6 +16,7 @@ import { mobileTheme } from "../mobileTheme";
 import { PageHead, Sheet } from "../kit";
 import { ListCard, ListRow, ListSection, Notice, cardSx, headSx, screenSx } from "../ListCard";
 import { isClock, quietHoursWords } from "../../helpers/memberRest";
+import { TextsConsentCard } from "../TextsConsentCard";
 
 interface CategoryChannels {
   push: boolean;
@@ -336,10 +337,20 @@ export const NotificationPrefsPage = () => {
     <Box data-testid="prefs-screen" sx={screenSx}>
       {head}
 
+      <TextsConsentCard
+        churchName={churchName || ""}
+        personId={context?.person?.id || context?.userChurch?.person?.id}
+        onAgreedChange={(agreed) => {
+          // The server already set the text preference to match; keep this screen's copy in step without
+          // throwing away changes the member has not saved yet.
+          setAllowSms(agreed);
+          if (prefs) prefs.allowSms = agreed;
+        }}
+      />
+
       <ListSection title={Locale.label("mobile.notificationPrefs.howWeReachYou")} testId="prefs-delivery">
         <ListCard>
           <SwitchRow label={Locale.label("mobile.notificationPrefs.pushNotifications")} line={Locale.label("mobile.notificationPrefs.pushLine")} checked={allowPush} onChange={setAllowPush} testId="prefs-allow-push" />
-          {textingEnabled && <SwitchRow label={Locale.label("mobile.notificationPrefs.textMessages")} line={Locale.label("mobile.notificationPrefs.textHelp")} checked={allowSms} onChange={setAllowSms} testId="notification-prefs-allow-sms" />}
           <SwitchRow label={Locale.label("mobile.notificationPrefs.pauseAll")} line={Locale.label("mobile.notificationPrefs.pauseAllHelp")} checked={masterMute} onChange={setMasterMute} testId="prefs-mute" />
           <ChoiceRow
             label={Locale.label("mobile.notificationPrefs.pushPerDay")}

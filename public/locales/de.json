@@ -1950,6 +1950,24 @@
       "writeNew": "Neues Lied schreiben",
       "writeNewHelp": "Tippen Sie den Text ein und fügen Sie die Akkorde per Tippen hinzu.",
       "yourSongs": "Ihre Lieder"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS von {}",
+      "agree": "Senden Sie mir Neuigkeiten aus der Gemeinde, Erinnerungen und Termine per SMS",
+      "to": "An {}",
+      "change": "Ändern",
+      "saving": "Wird gespeichert",
+      "terms": "Bis zu 8 SMS im Monat. Es können Kosten für Nachrichten und Daten anfallen. Antworten Sie HELP für Hilfe oder jederzeit STOP zum Abbestellen. Ihre Nummer wird nie weitergegeben.",
+      "agreedOn": "Sie haben am {} zugestimmt",
+      "stopped": "Sie haben auf unsere SMS mit STOP geantwortet. Um sie wieder zu erhalten, senden Sie START an {}.",
+      "stoppedNoNumber": "Sie haben auf unsere SMS mit STOP geantwortet. Um sie wieder zu erhalten, senden Sie START an die Nummer der Gemeinde.",
+      "noPhone": "Fügen Sie Ihre Handynummer hinzu, um SMS von Ihrer Gemeinde zu erhalten.",
+      "addPhone": "Handynummer hinzufügen",
+      "saveError": "Das konnte nicht gespeichert werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "sheetTitle": "Sie erhalten jetzt SMS",
+      "sheetSent": "Wir haben gerade eine SMS an {} geschickt, um das zu bestätigen.",
+      "done": "Fertig"
     }
   },
   "pageSlug": {

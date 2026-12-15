@@ -1950,6 +1950,24 @@
       "writeNew": "Skriv en ny sång",
       "writeNewHelp": "Skriv texten och tryck in ackorden.",
       "yourSongs": "Dina sånger"
+    },
+    "textsConsent": {
+      "section": "Sms",
+      "title": "Sms från {}",
+      "agree": "Skicka kyrkans nyheter, påminnelser och scheman till mig via sms",
+      "to": "Till {}",
+      "change": "Ändra",
+      "saving": "Sparar",
+      "terms": "Upp till 8 sms i månaden. Avgifter för meddelanden och data kan tillkomma. Svara HELP för hjälp, STOP för att sluta när som helst. Ditt nummer delas aldrig.",
+      "agreedOn": "Du godkände den {}",
+      "stopped": "Du svarade STOP på våra sms. Skicka START till {} för att få dem igen.",
+      "stoppedNoNumber": "Du svarade STOP på våra sms. Skicka START till kyrkans nummer för att få dem igen.",
+      "noPhone": "Lägg till ditt mobilnummer för att få sms från din kyrka.",
+      "addPhone": "Lägg till ett mobilnummer",
+      "saveError": "Det gick inte att spara. Kontrollera anslutningen och försök igen.",
+      "sheetTitle": "Du får nu sms",
+      "sheetSent": "Vi har just skickat ett sms till {} för att bekräfta.",
+      "done": "Klar"
     }
   },
   "pageSlug": {

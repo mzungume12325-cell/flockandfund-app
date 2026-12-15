@@ -1950,6 +1950,24 @@
       "writeNew": "写一首新诗歌",
       "writeNewHelp": "输入歌词，再点按加入和弦。",
       "yourSongs": "您的诗歌"
+    },
+    "textsConsent": {
+      "section": "短信",
+      "title": "来自{}的短信",
+      "agree": "通过短信接收教会消息、提醒和安排",
+      "to": "发送至 {}",
+      "change": "更改",
+      "saving": "正在保存",
+      "terms": "每月最多 8 条短信。可能会产生短信和流量费用。回复 HELP 获取帮助，随时回复 STOP 退订。我们绝不会分享您的号码。",
+      "agreedOn": "您已于 {} 同意",
+      "stopped": "您已回复 STOP 退订我们的短信。如需重新接收，请发送 START 至 {}。",
+      "stoppedNoNumber": "您已回复 STOP 退订我们的短信。如需重新接收，请发送 START 至教会的号码。",
+      "noPhone": "添加您的手机号码，即可接收教会的短信。",
+      "addPhone": "添加手机号码",
+      "saveError": "无法保存。请检查网络连接后重试。",
+      "sheetTitle": "您已订阅短信",
+      "sheetSent": "我们刚刚向 {} 发送了一条确认短信。",
+      "done": "完成"
     }
   },
   "pageSlug": {

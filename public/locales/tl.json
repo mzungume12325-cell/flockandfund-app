@@ -1950,6 +1950,24 @@
       "writeNew": "Sumulat ng bagong awit",
       "writeNewHelp": "I-type ang lyrics at i-tap para ilagay ang mga chord.",
       "yourSongs": "Iyong mga awit"
+    },
+    "textsConsent": {
+      "section": "Mga text",
+      "title": "Mga text mula sa {}",
+      "agree": "I-text ako ng balita ng simbahan, mga paalala at iskedyul",
+      "to": "Sa {}",
+      "change": "Palitan",
+      "saving": "Sine-save",
+      "terms": "Hanggang 8 text bawat buwan. Maaaring may singil sa mensahe at data. Mag-reply ng HELP para sa tulong, STOP para huminto anumang oras. Hindi kailanman ibinabahagi ang iyong numero.",
+      "agreedOn": "Pumayag ka noong {}",
+      "stopped": "Nag-reply ka ng STOP sa aming mga text. Para matanggap ulit ang mga ito, i-text ang START sa {}.",
+      "stoppedNoNumber": "Nag-reply ka ng STOP sa aming mga text. Para matanggap ulit ang mga ito, i-text ang START sa numero ng simbahan.",
+      "noPhone": "Idagdag ang iyong mobile number para makatanggap ng text mula sa iyong simbahan.",
+      "addPhone": "Magdagdag ng mobile number",
+      "saveError": "Hindi ito na-save. Tingnan ang iyong koneksyon at subukan muli.",
+      "sheetTitle": "Naka-sign up ka na sa mga text",
+      "sheetSent": "Nagpadala kami ng text sa {} para kumpirmahin.",
+      "done": "Tapos na"
     }
   },
   "pageSlug": {

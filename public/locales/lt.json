@@ -1950,6 +1950,24 @@
       "writeNew": "Parašyti naują giesmę",
       "writeNewHelp": "Įveskite žodžius ir įterpkite akordus.",
       "yourSongs": "Jūsų giesmės"
+    },
+    "textsConsent": {
+      "section": "SMS žinutės",
+      "title": "SMS žinutės iš {}",
+      "agree": "Siųskite man bažnyčios naujienas, priminimus ir tvarkaraščius SMS žinutėmis",
+      "to": "Numeriu {}",
+      "change": "Keisti",
+      "saving": "Išsaugoma",
+      "terms": "Iki 8 žinučių per mėnesį. Gali būti taikomi žinučių ir duomenų mokesčiai. Atsakykite HELP, jei reikia pagalbos, arba STOP, kad bet kada sustabdytumėte. Jūsų numeris niekada neperduodamas.",
+      "agreedOn": "Sutikote {}",
+      "stopped": "Į mūsų žinutes atsakėte STOP. Kad vėl jas gautumėte, išsiųskite START numeriu {}.",
+      "stoppedNoNumber": "Į mūsų žinutes atsakėte STOP. Kad vėl jas gautumėte, išsiųskite START bažnyčios numeriu.",
+      "noPhone": "Pridėkite savo mobiliojo telefono numerį, kad gautumėte žinutes iš savo bažnyčios.",
+      "addPhone": "Pridėti mobiliojo telefono numerį",
+      "saveError": "Nepavyko išsaugoti. Patikrinkite ryšį ir bandykite dar kartą.",
+      "sheetTitle": "Užsiprenumeravote SMS žinutes",
+      "sheetSent": "Ką tik išsiuntėme žinutę numeriu {} patvirtinti.",
+      "done": "Atlikta"
     }
   },
   "pageSlug": {

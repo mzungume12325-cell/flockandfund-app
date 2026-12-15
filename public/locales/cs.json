@@ -1950,6 +1950,24 @@
       "writeNew": "Napsat novou píseň",
       "writeNewHelp": "Napište text a klepnutím přidejte akordy.",
       "yourSongs": "Vaše písně"
+    },
+    "textsConsent": {
+      "section": "SMS",
+      "title": "SMS od {}",
+      "agree": "Posílejte mi SMS s novinkami ze sboru, připomínkami a rozpisy",
+      "to": "Na {}",
+      "change": "Změnit",
+      "saving": "Ukládání",
+      "terms": "Nejvýše 8 SMS měsíčně. Mohou být účtovány poplatky za zprávy a data. Odpovězte HELP pro pomoc, STOP pro ukončení kdykoli. Vaše číslo nikdy nesdílíme.",
+      "agreedOn": "Souhlas jste udělili {}",
+      "stopped": "Na naše SMS jste odpověděli STOP. Chcete-li je znovu dostávat, pošlete START na {}.",
+      "stoppedNoNumber": "Na naše SMS jste odpověděli STOP. Chcete-li je znovu dostávat, pošlete START na číslo sboru.",
+      "noPhone": "Přidejte své mobilní číslo, abyste dostávali SMS od svého sboru.",
+      "addPhone": "Přidat mobilní číslo",
+      "saveError": "Nepodařilo se uložit. Zkontrolujte připojení a zkuste to znovu.",
+      "sheetTitle": "Jste přihlášeni k odběru SMS",
+      "sheetSent": "Právě jsme poslali SMS na {} pro potvrzení.",
+      "done": "Hotovo"
     }
   },
   "pageSlug": {

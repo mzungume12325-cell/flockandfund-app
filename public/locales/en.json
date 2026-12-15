@@ -1949,6 +1949,24 @@
       "writeNew": "Write a new song",
       "writeNewHelp": "Type the words and tap in the chords.",
       "yourSongs": "Your songs"
+    },
+    "textsConsent": {
+      "section": "Texts",
+      "title": "Texts from {}",
+      "agree": "Text me church news, reminders and schedules",
+      "to": "To {}",
+      "change": "Change",
+      "saving": "Saving",
+      "terms": "Up to 8 texts a month. Message and data rates may apply. Reply HELP for help, STOP to stop at any time. Your number is never shared.",
+      "agreedOn": "You agreed on {}",
+      "stopped": "You replied STOP to our texts. To get them again, text START to {}.",
+      "stoppedNoNumber": "You replied STOP to our texts. To get them again, text START to the church's number.",
+      "noPhone": "Add your mobile number to get texts from your church.",
+      "addPhone": "Add a mobile number",
+      "saveError": "Couldn't save that. Check your connection and try again.",
+      "sheetTitle": "You're signed up for texts",
+      "sheetSent": "We just sent a text to {} to confirm.",
+      "done": "Done"
     }
   },
   "pageSlug": {

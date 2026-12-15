@@ -1950,6 +1950,24 @@
       "writeNew": "Escrever uma nova música",
       "writeNewHelp": "Digite a letra e toque para inserir os acordes.",
       "yourSongs": "Suas músicas"
+    },
+    "textsConsent": {
+      "section": "Mensagens de texto",
+      "title": "Mensagens de texto de {}",
+      "agree": "Quero receber por SMS notícias da igreja, lembretes e escalas",
+      "to": "Para {}",
+      "change": "Alterar",
+      "saving": "Salvando",
+      "terms": "Até 8 mensagens por mês. Podem ser cobradas tarifas de mensagens e dados. Responda HELP para ajuda ou STOP para parar a qualquer momento. Seu número nunca é compartilhado.",
+      "agreedOn": "Você aceitou em {}",
+      "stopped": "Você respondeu STOP às nossas mensagens. Para voltar a recebê-las, envie START para {}.",
+      "stoppedNoNumber": "Você respondeu STOP às nossas mensagens. Para voltar a recebê-las, envie START para o número da igreja.",
+      "noPhone": "Adicione seu número de celular para receber mensagens da sua igreja.",
+      "addPhone": "Adicionar um número de celular",
+      "saveError": "Não foi possível salvar. Verifique sua conexão e tente de novo.",
+      "sheetTitle": "Você está inscrito nas mensagens de texto",
+      "sheetSent": "Acabamos de enviar uma mensagem para {} para confirmar.",
+      "done": "Concluído"
     }
   },
   "pageSlug": {
