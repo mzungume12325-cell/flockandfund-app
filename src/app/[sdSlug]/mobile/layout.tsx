@@ -95,7 +95,7 @@ export default async function MobileLayout({ children, params }: { children: Rea
       />
       {/* Dark mode with no white flash: light or dark is picked, and the page painted in it, before anything else draws. */}
       <style dangerouslySetInnerHTML={{ __html: bootStyle(bootBg) }} />
-      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BOOT_THEME_SCRIPT }} />
+      <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_THEME_SCRIPT }} />
       <div className={serifFont.variable}>
         <ChurchDateLocale region={region}>
           <MobileClientLayout churchGaId={config.ga4MeasurementId}>

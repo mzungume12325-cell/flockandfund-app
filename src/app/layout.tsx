@@ -23,7 +23,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await EnvironmentHelper.initServerSide();
 
   return (
-    <html className={roboto.className}>
+    // The member app sets data-mobile-theme on <html> before React loads (dark mode without a white flash).
+    <html className={roboto.className} suppressHydrationWarning>
       <body>
         <DropMalformedHash />
         {children}
