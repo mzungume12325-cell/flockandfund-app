@@ -6,6 +6,7 @@ import { sanitizeCustomCss } from "@/helpers/customContentSecurity";
 import React from "react";
 import { CORNERSTONE_KEY } from "@/templates/cornerstone";
 import { CORNERSTONE_CSS } from "@/templates/cornerstoneCss";
+import { startCornerstoneMotion } from "@/templates/cornerstoneMotion";
 
 // The Cornerstone template brings its own type: headings, body and the script used for "Welcome to".
 const CORNERSTONE_FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Outfit:wght@300;400;500;600&family=Great+Vibes&display=swap";
@@ -154,6 +155,9 @@ export const Theme: React.FC<Props> = (props) => {
     googleFonts.forEach(f => fontList.push(f.replace(/ /g, "+") + ":wght@400;700"));
     googleFontsUrl = "https://fonts.googleapis.com/css2?family=" + fontList.join("&family=") + "&display=swap";
   }
+
+  // Cornerstone blocks rise and fade in as they scroll into view (skipped when the device asks for less motion).
+  React.useEffect(() => (isCornerstone ? startCornerstoneMotion() : undefined), [isCornerstone]);
 
   const customJsRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {

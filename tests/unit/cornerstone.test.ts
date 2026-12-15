@@ -75,3 +75,51 @@ describe("Cornerstone preview", () => {
     assert.equal(buildCornerstonePreview("nope", {}), null);
   });
 });
+
+describe("Cornerstone motion", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { startCornerstoneMotion, tagSection } = await import("../../src/templates/cornerstoneMotion.ts");
+  const row = (n: number) => `<div><div id="el-x"><style></style><div style="display: flex; flex-wrap: wrap;">${Array.from({ length: n }, (_, i) => `<div class="rowColumn rowColumn-${i}"><div class="ffc-photo"><img></div></div>`).join("")}</div></div></div>`;
+  const page = (cls: string, inner: string) => new JSDOM(`<div class="page"><div class="section ${cls}"><div class="MuiContainer-root"><div class="ffc-head">h</div>${inner}</div></div></div>`).window.document;
+
+  it("staggers the cards of a row and slides split columns in from each side", () => {
+    const cards = page("ffc-band", row(3));
+    tagSection(cards.querySelector(".section")!);
+    assert.equal((cards.querySelector(".ffc-head") as HTMLElement).dataset.ffcReveal, "up");
+    const cols = [...cards.querySelectorAll<HTMLElement>(".rowColumn")];
+    assert.deepEqual(cols.map((c) => c.dataset.ffcReveal), ["rise", "rise", "rise"]);
+    assert.deepEqual(cols.map((c) => c.style.getPropertyValue("--ffc-delay")), ["", "90ms", "180ms"]);
+    assert.equal(cards.querySelectorAll("[data-ffc-reveal=image]").length, 0);
+
+    const split = page("ffc-split ffc-split-flip", row(2));
+    tagSection(split.querySelector(".section")!);
+    assert.deepEqual([...split.querySelectorAll<HTMLElement>(".rowColumn")].map((c) => c.dataset.ffcReveal), ["right", "left"]);
+    assert.equal(split.querySelectorAll("[data-ffc-reveal=image]").length, 2);
+  });
+
+  it("hides nothing when the device asks for less motion", () => {
+    const dom = new JSDOM(`<div class="page"><div class="section ffc-band"><div class="MuiContainer-root"><div class="ffc-head">h</div></div></div></div>`);
+    const win = dom.window as unknown as Window & typeof globalThis;
+    (win as unknown as Record<string, unknown>).IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+    win.matchMedia = ((q: string) => ({ matches: q.includes("reduce") })) as unknown as typeof win.matchMedia;
+    const stop = startCornerstoneMotion(win.document);
+    assert.equal(win.document.documentElement.classList.contains("ffc-motion"), false);
+    assert.equal(win.document.querySelectorAll("[data-ffc-reveal]").length, 0);
+    stop();
+  });
+
+  it("clears its marks when stopped, so starting again works (React runs effects twice in development)", () => {
+    const dom = new JSDOM(`<div class="page"><div class="section ffc-band"><div class="MuiContainer-root"><div class="ffc-head">h</div></div></div></div>`);
+    const win = dom.window as unknown as Window & typeof globalThis;
+    (win as unknown as Record<string, unknown>).IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+    win.matchMedia = (() => ({ matches: false })) as unknown as typeof win.matchMedia;
+    win.requestAnimationFrame = ((cb: FrameRequestCallback) => win.setTimeout(() => cb(0), 0)) as typeof win.requestAnimationFrame;
+    win.cancelAnimationFrame = ((id: number) => win.clearTimeout(id)) as typeof win.cancelAnimationFrame;
+    const stop = startCornerstoneMotion(win.document);
+    assert.equal(win.document.documentElement.classList.contains("ffc-motion"), true);
+    assert.ok(win.document.querySelector(".ffc-progress"));
+    stop();
+    assert.equal(win.document.querySelectorAll("[data-ffc-reveal], .ffc-in, .ffc-progress").length, 0);
+    assert.equal(win.document.documentElement.classList.contains("ffc-motion"), false);
+  });
+});
