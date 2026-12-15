@@ -127,3 +127,10 @@ export const timeLabel = (value: string | Date | undefined, locale?: string) => 
 /** Leaders first, then everyone by name. */
 export const sortPeople = <T extends { leader?: boolean; name: string }>(people: T[]) =>
   [...people].sort((a, b) => Number(!!b.leader) - Number(!!a.leader) || a.name.localeCompare(b.name));
+
+/**
+ * Whether a failed request means "this group is not there for you" (the server said not found or not allowed) rather
+ * than "could not reach the server". The first is a not-found page; the second is a load error with Try again.
+ */
+export const isMissingAnswer = (error: unknown): boolean =>
+  /not found|\b40[134]\b|unauthori[sz]ed|forbidden|permission|access denied/i.test(String((error as Error)?.message ?? error ?? ""));

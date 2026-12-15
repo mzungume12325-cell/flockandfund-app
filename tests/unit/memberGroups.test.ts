@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chatRows, dayLabel, filterChoices, filterGroups, findableGroups, groupInitials, groupLine, joinKind, ledBy, peopleCount, sortPeople, timeLabel } from "../../src/app/[sdSlug]/mobile/helpers/memberGroups.ts";
+import { chatRows, dayLabel, filterChoices, filterGroups, findableGroups, groupInitials, groupLine, isMissingAnswer, joinKind, ledBy, peopleCount, sortPeople, timeLabel } from "../../src/app/[sdSlug]/mobile/helpers/memberGroups.ts";
 
 const people = { one: "1 person", many: "{} people" };
 const led = { one: "Led by {}", two: "Led by {} and {}", more: "Led by {} and {} others" };
@@ -111,5 +111,17 @@ describe("group chat", () => {
 
   it("lists leaders first, then by name", () => {
     assert.deepEqual(sortPeople([{ name: "Chris" }, { name: "Nathan", leader: true }, { name: "Adam", leader: true }, { name: "Ben" }]).map((p) => p.name), ["Adam", "Nathan", "Ben", "Chris"]);
+  });
+});
+
+describe("a group that did not load", () => {
+  it("tells a group that is not there from a server that could not be reached", () => {
+    assert.equal(isMissingAnswer(new Error("{\"error\":\"Group not found\"}")), true);
+    assert.equal(isMissingAnswer(new Error("Unauthorized")), true);
+    assert.equal(isMissingAnswer(new Error("Forbidden")), true);
+    assert.equal(isMissingAnswer(new Error("Failed to fetch")), false);
+    assert.equal(isMissingAnswer(new Error("Internal Server Error")), false);
+    assert.equal(isMissingAnswer(new Error("Bad Gateway")), false);
+    assert.equal(isMissingAnswer(undefined), false);
   });
 });

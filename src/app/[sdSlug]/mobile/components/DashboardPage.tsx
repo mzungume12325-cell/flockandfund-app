@@ -28,6 +28,7 @@ import { useMyAttendance, useMyCards, useMyFormSubmissions, useMyTasks } from ".
 import { AttendanceTeaser, EventsTeaser, FormsTeaser, GroupsTeaser, ServingTeaser, TasksTeaser, useLatestPosts, useMyGroups, usePublicRegisterableEvents, useUpcomingEvents, useUpcomingServing } from "./HomeTeasers";
 import { NewsCard, PostSheet } from "./NewsCard";
 import { GiveStrip, InstallBanner, NextUpHero, Shortcuts, pickShortcuts } from "./HomeTop";
+import { chosenShortcuts, parseHomeLinks, shownOnHome } from "../helpers/homeLinks";
 import { Icon } from "@mui/material";
 import { linkTypeToIcon } from "./mobileTheme";
 import { useChurchPlaylists } from "./SermonCard";
@@ -167,37 +168,48 @@ export const DashboardPage = ({ config }: Props) => {
   const showGroups = has("groups") && groups.length > 0;
   const showEvents = events.length > 0;
 
+  // The church's own Home links (staff app > Home links): chosen shortcuts in their order, and links left off Home.
+  const homeLayout = useMemo(() => parseHomeLinks(appearance?.mobileHomeLinks), [appearance?.mobileHomeLinks]);
+
   // Tiles skip the tab-bar dedupe so a photo-link church still gets its whole menu on Home.
-  const tileLinks = useMemo(() => links.filter((l) => linkPhoto(l) && linkTarget(l)), [links]);
+  const tileLinks = useMemo(() => links.filter((l) => linkPhoto(l) && linkTarget(l) && shownOnHome(homeLayout, l.id)), [links, homeLayout]);
 
   // Routes in the menu on screen: the phone tab bar, or the desktop header on md+.
   const menuRoutes = useMemo(() => new Set(desktop ? navLinks(links, MAX_HEADER_LINKS).map((t) => t.route) : phoneTabs(links, signedIn).map((t) => t.route)), [links, desktop, signedIn]);
 
   // Phones lead with up to four shortcuts to the church's own tabs (Figma: Home); wide screens have the header menu for that.
-  const shortcuts = useMemo(() => (desktop ? [] : pickShortcuts(allLinks.filter((l) => { const t = linkTarget(l); return !t || !menuRoutes.has(t.href); }))), [desktop, allLinks, menuRoutes]);
+  const shortcuts = useMemo(() => {
+    if (desktop) return [];
+    const candidates = allLinks.filter((l) => { const t = linkTarget(l); return !t || !menuRoutes.has(t.href); });
+    return homeLayout ? chosenShortcuts(homeLayout, candidates.filter((l) => linkTarget(l))) : pickShortcuts(candidates);
+  }, [desktop, allLinks, menuRoutes, homeLayout]);
   const shortcutIds = useMemo(() => new Set(shortcuts.length >= 2 ? shortcuts.map(linkId) : []), [shortcuts]);
 
 
   // Links already in the menu, shown as tiles, shortcuts, or shown as their own section don't repeat below.
   const pillLinks = useMemo(() => links.filter((l) => {
-    if (shortcutIds.has(linkId(l))) return false;
+    if (shortcutIds.has(linkId(l)) || !shownOnHome(homeLayout, l.id)) return false;
     if (l.linkType === "votd" || l.linkType === "folder" || linkPhoto(l) || (latest && l.linkType === "sermons")) return false;
     if ((showServing && l.linkType === "plans") || (showGroups && l.linkType === "groups") || (showGiving && l.linkType === "donation")) return false;
     const target = linkTarget(l);
     return !!target && !menuRoutes.has(target.href);
-  }), [links, latest, showServing, showGroups, showGiving, menuRoutes, shortcutIds]);
-  const { sorted: sortedPills, increment: incrementViewCount } = useEngagementSort(pillLinks, LINK_VIEW_COUNTS_KEY, linkId);
+  }), [
+    links, latest, showServing, showGroups, showGiving, menuRoutes, shortcutIds, homeLayout
+  ]);
+  const { sorted: engagementPills, increment: incrementViewCount } = useEngagementSort(pillLinks, LINK_VIEW_COUNTS_KEY, linkId);
+  // Once staff have put the links in order themselves, Home keeps their order instead of the most-tapped first.
+  const sortedPills = homeLayout ? pillLinks : engagementPills;
   // A folder below the menu lists its tabs as pills under its name (in admin order); one in the menu keeps them on its own screen.
   const footerFolders = useMemo(() => links
-    .filter((l) => l.linkType === "folder" && linkTarget(l) && !menuRoutes.has(linkTarget(l)!.href))
+    .filter((l) => l.linkType === "folder" && linkTarget(l) && !menuRoutes.has(linkTarget(l)!.href) && shownOnHome(homeLayout, l.id))
     .map((folder) => ({
       folder,
       children: folderChildren(allLinks, folder.id).filter((c) => {
         const target = linkTarget(c);
-        return !!target && !menuRoutes.has(target.href);
+        return !!target && !menuRoutes.has(target.href) && shownOnHome(homeLayout, c.id);
       })
     }))
-    .filter((g) => g.children.length > 0), [links, allLinks, menuRoutes]);
+    .filter((g) => g.children.length > 0), [links, allLinks, menuRoutes, homeLayout]);
 
   const hideSignInPrompt = appearance?.mobileHideSignInPrompt === "true";
   const tileLayout = ["scroll", "autoscroll", "list", "gridlist", "autoscrolllist"].includes(appearance?.mobileTileLayout || "") ? appearance!.mobileTileLayout : "grid";

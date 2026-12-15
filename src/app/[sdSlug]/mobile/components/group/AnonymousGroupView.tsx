@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { EventInterface, GroupInterface, GroupMemberInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
+import { LoadErrorAlert } from "../LoadErrorAlert";
+import { isMissingAnswer } from "../../helpers/memberGroups";
 import { BackVerb, PageHead, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, TextLink, Thumb } from "../kit";
 import { DateHelper } from "@churchapps/helpers";
 
@@ -20,23 +22,28 @@ export const AnonymousGroupView = ({ idOrSlug, config }: Props) => {
   const tc = mobileTheme.colors;
   const churchId = config.church.id;
 
-  const { data: group, isLoading: groupLoading } = useQuery<GroupInterface | null>({
+  const { data: group, isLoading: groupLoading, isError: groupFailed, refetch: refetchGroup } = useQuery<GroupInterface | null>({
     queryKey: ["group-public", churchId, idOrSlug],
     queryFn: async () => {
       // `idOrSlug` may be a real group id (shortIds can contain '-' or '_') or a slug,
       // so we can't tell them apart by shape — try the id lookup first, then the slug.
+      // "Not found" tries the slug next; no answer at all is a load error with Try again, not "not found".
+      let trouble: unknown = null;
       const tryPublic = async (url: string) => {
         try {
           const d = await ApiHelper.getAnonymous(url, "MembershipApi");
           return d || null;
-        } catch {
+        } catch (e) {
+          if (!isMissingAnswer(e)) trouble = e;
           return null;
         }
       };
-      return (
+      const found = (
         (await tryPublic(`/groups/public/${churchId}/${idOrSlug}`)) ||
         (await tryPublic(`/groups/public/${churchId}/slug/${idOrSlug}`))
       );
+      if (!found && trouble) throw trouble;
+      return found;
     },
     enabled: !!idOrSlug && !!churchId
   });
@@ -83,6 +90,18 @@ export const AnonymousGroupView = ({ idOrSlug, config }: Props) => {
         <Skeleton variant="text" width="60%" height={40} />
         <Skeleton variant="text" width="40%" />
         <Skeleton variant="rounded" height={160} sx={{ mt: 2 }} />
+      </Box>
+    );
+  }
+
+  if (!group && groupFailed) {
+    return (
+      <Box data-testid="group-load-error">
+        <BackVerb href="/mobile/groups" label={Locale.label("mobile.details.backToGroups")} />
+        <PageHead title={Locale.label("mobile.components.group")} />
+        <Box sx={{ mx: { xs: "16px", md: 0 }, p: "16px", bgcolor: tc.surface, border: `1px solid ${tc.border}`, borderRadius: "16px" }}>
+          <LoadErrorAlert onRetry={() => refetchGroup()} />
+        </Box>
       </Box>
     );
   }

@@ -8,6 +8,7 @@ import { Box, Button, Skeleton, Typography } from "@mui/material";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { DateHelper, Locale } from "@churchapps/apphelper";
 import { mobileTheme } from "./mobileTheme";
+import { LoadErrorAlert } from "./LoadErrorAlert";
 import { ALL_FILTER, dateBlock, groupUpcoming, sectionMonthName, whenWhere, type EventSection } from "../helpers/memberEvents";
 
 const tc = mobileTheme.colors;
@@ -118,7 +119,9 @@ export const EventsEmpty = ({ title, body, testId = "events-empty" }: { title: s
 const PAGE = 30;
 
 // The list itself: "This week", "Later in December", then a heading a month.
-export const EventsSections = ({ items, loading, firstDayOfWeek, filtered }: { items: EventListItem[]; loading: boolean; firstDayOfWeek: number; filtered?: boolean }) => {
+// `onRetry` set: some of the events did not load. With nothing to show that is a load error, never "nothing coming up";
+// with some to show, the list says what is missing above them.
+export const EventsSections = ({ items, loading, firstDayOfWeek, filtered, onRetry }: { items: EventListItem[]; loading: boolean; firstDayOfWeek: number; filtered?: boolean; onRetry?: () => void }) => {
   const now = new Date();
   const [shown, setShown] = React.useState(PAGE);
   if (loading) {
@@ -129,13 +132,16 @@ export const EventsSections = ({ items, loading, firstDayOfWeek, filtered }: { i
       </Box>
     );
   }
+  const failedNote = onRetry && <Box data-testid="events-load-error" sx={{ bgcolor: tc.surface, border: `1px solid ${tc.border}`, borderRadius: "16px", p: "16px" }}><LoadErrorAlert onRetry={onRetry} /></Box>;
   if (items.length === 0) {
+    if (failedNote) return failedNote;
     return filtered
       ? <EventsEmpty title={Locale.label("mobile.events.emptyFilterTitle")} body={Locale.label("mobile.events.emptyFilterBody")} />
       : <EventsEmpty title={Locale.label("mobile.events.emptyTitle")} body={Locale.label("mobile.events.emptyBody")} />;
   }
   return (
     <>
+      {failedNote}
       {groupUpcoming(items.slice(0, shown), now, firstDayOfWeek).map((section) => (
         <Box component="section" key={section.key} data-testid={`events-section-${section.kind}`} aria-labelledby={`events-h-${section.key}`} sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <EventLabel id={`events-h-${section.key}`}>{sectionTitle(section, now)}</EventLabel>

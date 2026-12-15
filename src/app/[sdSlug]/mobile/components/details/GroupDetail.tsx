@@ -2,7 +2,8 @@
 
 import React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Box, Button, Skeleton, Snackbar, Typography } from "@mui/material";
+import { Box, Button, Skeleton, Snackbar, Typography, useMediaQuery } from "@mui/material";
+import type { Theme } from "@mui/material/styles";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import LinkIcon from "@mui/icons-material/Link";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -13,7 +14,8 @@ import { Permissions, type ContactInfoInterface, type EventInterface, type Group
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { getFirstDayOfWeek } from "@/helpers/firstDayOfWeek";
 import { mobileTheme, onBackgroundVars } from "../mobileTheme";
-import { ledBy, peopleCount } from "../../helpers/memberGroups";
+import { isMissingAnswer, ledBy, peopleCount } from "../../helpers/memberGroups";
+import { LoadErrorAlert } from "../LoadErrorAlert";
 import { BackVerb, PageHead, PersonAvatar, Pill, PillRow, Plate, PlateSection, QuietEmpty, RecordLayout, Row, RowList, SearchField, Sheet, StatusBadge, TextLink, useSliceView } from "../kit";
 import { GroupCalendarTab, GroupNextEvent, type EventRow } from "../group/GroupCalendarTab";
 import { GroupAttendanceTab } from "../group/GroupAttendanceTab";
@@ -130,6 +132,8 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  // 900px and up: members, resources and about move under the banner (Figma 136:386).
+  const wide = useMediaQuery((t: Theme) => t.breakpoints.up("md"));
   const [view, setView] = useSliceView();
   const churchId = config.church.id;
   const [joining, setJoining] = React.useState(false);
@@ -168,24 +172,30 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
   const isValidGroup = (data: unknown): data is GroupWithExtras =>
     !!data && typeof data === "object" && !!(data as GroupWithExtras).id;
 
-  const { data: groupData, isLoading: groupLoading } = useQuery<GroupWithExtras | null>({
+  const { data: groupData, isLoading: groupLoading, isError: groupFailed, refetch: refetchGroup } = useQuery<GroupWithExtras | null>({
     queryKey: ["group-detail", id],
     queryFn: async () => {
       // `id` may be a real group id (shortIds can contain '-' or '_') or a slug, so
       // we can't tell them apart by shape — try id forms first, then the slug lookup.
+      // A "not found" or "not allowed" answer moves on to the next form; no answer at all (no signal, server trouble)
+      // is remembered, so a group that simply did not load says so with Try again instead of "not found".
+      let trouble: unknown = null;
       const tryGet = async (url: string) => {
         try {
           const d = await ApiHelper.get(url, "MembershipApi");
           return isValidGroup(d) ? d : null;
-        } catch {
+        } catch (e) {
+          if (!isMissingAnswer(e)) trouble = e;
           return null;
         }
       };
-      return (
+      const found = (
         (await tryGet(`/groups/${id}`)) ||
         (await tryGet(`/groups/public/${churchId}/${id}`)) ||
         (await tryGet(`/groups/public/${churchId}/slug/${id}`))
       );
+      if (!found && trouble) throw trouble;
+      return found;
     },
     enabled: !!id && !!churchId
   });
@@ -224,11 +234,8 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
 
   const group: GroupWithExtras | null | undefined = groupLoading ? undefined : (groupData ?? null);
 
-  React.useEffect(() => {
-    if (group === null) {
-      router.replace("/mobile/groups");
-    }
-  }, [group, router]);
+  // A group that is not there (or not for you) shows "Group not found" with a way back; one that did not load shows
+  // Try again. Neither jumps to the groups list any more, which hid both.
 
   const members = membersData;
 
@@ -395,6 +402,18 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
     );
   }
 
+  if (group === null && groupFailed) {
+    return (
+      <Box data-testid="group-load-error">
+        <BackVerb href="/mobile/groups" label={Locale.label("mobile.details.backToGroups")} />
+        <PageHead title={Locale.label("mobile.components.group")} />
+        <Box sx={{ mx: { xs: "16px", md: 0 }, p: "16px", bgcolor: tc.surface, border: `1px solid ${tc.border}`, borderRadius: "16px" }}>
+          <LoadErrorAlert onRetry={() => refetchGroup()} />
+        </Box>
+      </Box>
+    );
+  }
+
   if (group === null) {
     return (
       <>
@@ -555,6 +574,28 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
     </Box>
   );
 
+  // Who is in the group, its resources and what it is about. Phones: in the list below. 900px and up: under the banner,
+  // so the left column is not left empty (Figma 136:386).
+  const sideSections = (
+    <>
+      <PlateSection title={Locale.label("mobile.details.membersTab")} action={!membersUnavailable && allLink("members", Locale.label("mobile.group.allMembers"))} data-testid="group-members-section">
+        {isLeader && groupId && <GroupJoinRequests groupId={groupId} onApproved={refreshMembers} />}
+        {renderMembersTeaser()}
+      </PlateSection>
+      <PlateSection title={Locale.label("mobile.details.tabResources")} action={allLink("resources", Locale.label("mobile.group.allResources"))} data-testid="group-resources-section">
+        {renderResourcesTeaser()}
+      </PlateSection>
+    </>
+  );
+  const sidePlate = wide && (
+    <Box data-testid="group-side" sx={{ mt: "20px", borderTop: `1px solid ${tc.border}`, "& > .kit-plate": { border: 0, borderRadius: 0, bgcolor: "transparent", mx: 0 }, "& .plate-sec": { px: 0 } }}>
+      <Plate>
+        {sideSections}
+        {hasAbout && aboutSection}
+      </Plate>
+    </Box>
+  );
+
   const morePlate = (
     <Plate sx={cardsSx}>
       {showMeetings && (
@@ -588,13 +629,7 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
           <GroupFormsList forms={linkedForms} answers={isLeader ? formAnswers : undefined} onOpen={isLeader ? openForm : undefined} limit={3} />
         </PlateSection>
       )}
-      <PlateSection title={Locale.label("mobile.details.membersTab")} action={!membersUnavailable && allLink("members", Locale.label("mobile.group.allMembers"))}>
-        {isLeader && groupId && <GroupJoinRequests groupId={groupId} onApproved={refreshMembers} />}
-        {renderMembersTeaser()}
-      </PlateSection>
-      <PlateSection title={Locale.label("mobile.details.tabResources")} action={allLink("resources", Locale.label("mobile.group.allResources"))}>
-        {renderResourcesTeaser()}
-      </PlateSection>
+      {!wide && sideSections}
       {hasPlans && (
         <PlateSection title={Locale.label("groupsPage.plans")} action={allLink("plans", Locale.label("mobile.group.allPlans"))}>
           {planTeaser
@@ -602,7 +637,7 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
             : <QuietEmpty>{Locale.label("groupsPage.noUpcomingPlans")}</QuietEmpty>}
         </PlateSection>
       )}
-      {hasAbout && aboutSection}
+      {!wide && hasAbout && aboutSection}
       {isMember && currentPersonId && (
         <PlateSection>
           {groupId && <GroupMuteSwitch groupId={groupId} />}
@@ -718,7 +753,7 @@ const AuthenticatedGroupDetail = ({ idOrSlug, config }: { idOrSlug: string; conf
       ) : (
         <>
           {membersOnlyNote}
-          <RecordLayout identity={identity}>{stack}</RecordLayout>
+          <RecordLayout identity={<>{identity}{sidePlate}</>}>{stack}</RecordLayout>
           {isMember && chatEnabled && (
             <>
               {/* Room for the bar below, so it never covers the last card. */}
