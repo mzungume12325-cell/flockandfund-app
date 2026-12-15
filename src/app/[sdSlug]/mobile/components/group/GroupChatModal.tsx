@@ -9,6 +9,8 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import BlockIcon from "@mui/icons-material/Block";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { ApiHelper, DateHelper, Locale, PersonHelper, SocketHelper, SubscriptionManager, UserHelper } from "@churchapps/apphelper";
 import { SubscriptionToggle, SUBSCRIPTION_MESSAGE_TYPE } from "@churchapps/apphelper";
@@ -20,6 +22,8 @@ import { chatRows, dayLabel, peopleCount, sortPeople, timeLabel } from "../../he
 import { GroupMuteSwitch } from "./GroupMuteSwitch";
 import { useFormattingShortcuts } from "../FormattingPopup";
 import { MarkdownMessage } from "../MarkdownMessage";
+import { BlockSheet, ReportSheet, type ReportTarget } from "./ReportBlockSheets";
+import { blockLabel, canReportMessage, refusedForWords, withoutBlocked } from "../../helpers/memberModeration";
 
 export type ChatSubTab = "discussions" | "announcements" | "notes";
 
@@ -113,6 +117,10 @@ export const GroupChatModal = ({
   const [confirmDelete, setConfirmDelete] = React.useState<Message | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [loadedType, setLoadedType] = React.useState<string | null>(null);
+  // Report and Block (App Review guideline 1.2; Figma 112:245): people I blocked, and the sheet that is open.
+  const [blocked, setBlocked] = React.useState<Set<string>>(() => new Set());
+  const [reportTarget, setReportTarget] = React.useState<ReportTarget | null>(null);
+  const [blockTarget, setBlockTarget] = React.useState<{ personId: string; name?: string } | null>(null);
   const loadSeqRef = React.useRef(0);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -223,6 +231,14 @@ export const GroupChatModal = ({
     if (open) loadAnnouncementsPreflight();
   }, [open, loadAnnouncementsPreflight]);
 
+  // The server already leaves out blocked people's messages; this list also catches one that arrives live.
+  React.useEffect(() => {
+    if (!open) return;
+    ApiHelper.get("/blocks", "MessagingApi")
+      .then((rows: { personId?: string }[]) => setBlocked(new Set((Array.isArray(rows) ? rows : []).map((r) => r.personId).filter(Boolean) as string[])))
+      .catch(() => { /* no list: the server still filters */ });
+  }, [open]);
+
   // Real-time: join the conversation room (after first load) and refresh on inbound events.
   React.useEffect(() => {
     if (!open) return;
@@ -264,8 +280,8 @@ export const GroupChatModal = ({
 
   // Subscription marker rows are internal signals for NotificationHelper, not user-facing.
   const messages = React.useMemo(
-    () => allMessages.filter((m) => m.messageType !== SUBSCRIPTION_MESSAGE_TYPE),
-    [allMessages]
+    () => withoutBlocked(allMessages.filter((m) => m.messageType !== SUBSCRIPTION_MESSAGE_TYPE), blocked),
+    [allMessages, blocked]
   );
 
   const conversationId = conversations[0]?.id;
@@ -339,8 +355,8 @@ export const GroupChatModal = ({
       );
       setDraft("");
       await loadConversations();
-    } catch {
-      setActionError(Locale.label("mobile.groups.sendFailed"));
+    } catch (err) {
+      setActionError(refusedForWords(err) ? Locale.label("mobile.moderation.refusedWords") : Locale.label("mobile.groups.sendFailed"));
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -408,6 +424,24 @@ export const GroupChatModal = ({
 
   const nameOf = (personId?: string) => (personId && people[personId]?.name?.display) || "";
 
+  const handleReport = (m: Message) => {
+    setMenuAnchor(null);
+    if (!m.id || !m.personId) return;
+    setReportTarget({ messageId: m.id, personId: m.personId, name: nameOf(m.personId), content: m.content, when: timeLabel(m.timeSent, DateHelper.locale) });
+  };
+
+  const handleBlock = (personId?: string) => {
+    setMenuAnchor(null);
+    setReportTarget(null);
+    if (personId) setBlockTarget({ personId, name: nameOf(personId) });
+  };
+
+  const handleBlocked = (personId: string) => {
+    setBlocked((prev) => new Set(prev).add(personId));
+    setBlockTarget(null);
+    loadConversations();
+  };
+
   const smallButtonSx = { width: 44, height: 44, m: "-10px", color: tc.textSecondary } as const;
   const roundSx = { display: "block", flex: "none", borderRadius: "50%", overflow: "hidden", textDecoration: "none", color: "inherit", "& > div": { borderRadius: "50%" } } as const;
   const [now] = React.useState(() => new Date());
@@ -436,7 +470,7 @@ export const GroupChatModal = ({
         const profileHref = m.personId ? `/mobile/community/${m.personId}` : undefined;
         const sentAt = timeLabel(m.timeSent, DateHelper.locale);
         const photo = p ? (() => { try { return PersonHelper.getPhotoUrl(p); } catch { return ""; } })() : "";
-        const showActions = (isMine || isLeader) && !!m.id;
+        const showActions = !!m.id && (isMine || isLeader || canReportMessage(m, myPersonId));
         const reactions = (m.reactions || []).filter((r) => r.count > 0);
         return (
           <Box key={row.key} data-testid={isMine ? "group-chat-mine" : "group-chat-theirs"} sx={{ display: "flex", gap: "8px", alignItems: "flex-start", justifyContent: isMine ? "flex-end" : "flex-start" }}>
@@ -761,16 +795,30 @@ export const GroupChatModal = ({
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
       >
+        {menuAnchor && canReportMessage(menuAnchor.message, myPersonId) && (
+          <MenuItem onClick={() => menuAnchor && handleReport(menuAnchor.message)} data-testid="message-report">
+            <FlagOutlinedIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
+            {Locale.label("mobile.moderation.reportMessage")}
+          </MenuItem>
+        )}
+        {menuAnchor && canReportMessage(menuAnchor.message, myPersonId) && (
+          <MenuItem onClick={() => handleBlock(menuAnchor?.message.personId)} data-testid="message-block" sx={{ color: tc.error }}>
+            <BlockIcon sx={{ fontSize: 18, mr: 1, color: tc.error }} />
+            {blockLabel(nameOf(menuAnchor.message.personId), Locale.label("mobile.moderation.blockName"), Locale.label("mobile.moderation.block"))}
+          </MenuItem>
+        )}
         {menuAnchor?.message.personId === myPersonId && (
           <MenuItem onClick={() => menuAnchor && handleStartEdit(menuAnchor.message)}>
             <EditOutlinedIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
             {Locale.label("mobile.group.edit")}
           </MenuItem>
         )}
-        <MenuItem onClick={() => menuAnchor && handleRequestDelete(menuAnchor.message)}>
-          <DeleteOutlineIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
-          {Locale.label("mobile.group.delete")}
-        </MenuItem>
+        {(menuAnchor?.message.personId === myPersonId || isLeader) && (
+          <MenuItem onClick={() => menuAnchor && handleRequestDelete(menuAnchor.message)}>
+            <DeleteOutlineIcon sx={{ fontSize: 18, mr: 1, color: tc.textSecondary }} />
+            {Locale.label("mobile.group.delete")}
+          </MenuItem>
+        )}
       </Menu>
       <Menu
         anchorEl={reactAnchor?.el || null}
@@ -805,6 +853,8 @@ export const GroupChatModal = ({
       >
         <Typography sx={{ color: tc.textSecondary }}>{Locale.label("mobile.group.confirmDeleteMessage")}</Typography>
       </Sheet>
+      <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} onBlock={(t) => handleBlock(t.personId)} />
+      <BlockSheet target={blockTarget} onClose={() => setBlockTarget(null)} onBlocked={handleBlocked} />
     </Dialog>
   );
 };
