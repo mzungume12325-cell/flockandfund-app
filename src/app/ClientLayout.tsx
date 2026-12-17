@@ -14,9 +14,11 @@ import { useHashScroll } from "@/hooks/useHashScroll";
 import { useParams, usePathname } from "next/navigation";
 import { useCookies } from "react-cookie";
 import { hydrateUserSession } from "@/app/[sdSlug]/mobile/hooks/hydrateUserSession";
+import { addEnglishFallbacks } from "@/helpers/englishFallbacks";
 
 
 
+addEnglishFallbacks();
 if (typeof window !== "undefined") EnvironmentHelper.init();
 
 // Restore the member's session from the jwt cookie written at login (website or /mobile)

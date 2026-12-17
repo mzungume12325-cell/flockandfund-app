@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ContactInfoInterface, PersonInterface } from "@churchapps/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { mobileTheme } from "../mobileTheme";
-import { PageHead, QuietEmpty, personPhoto } from "../kit";
+import { PageHead, QuietEmpty, SignInPrompt, personPhoto } from "../kit";
 import { LoadErrorAlert } from "../LoadErrorAlert";
 import { ListCard, ListRow, ListSection, RoundAvatar, cardSx, headSx, screenSx } from "../ListCard";
 import { getInitials } from "../util";
@@ -35,6 +35,8 @@ interface PersonWithPrivacy extends PersonInterface {
 export const CommunityDetail = ({ id, config: _config }: Props) => {
   const tc = mobileTheme.colors;
   const router = useRouter();
+  // The directory is for signed-in members: the server refuses a visitor, which used to show "Something went wrong".
+  const signedIn = ApiHelper.isAuthenticated;
 
   const { data: personData, isLoading: personLoading, isError: personFailed, refetch: refetchPerson } = useQuery<PersonWithPrivacy | null>({
     queryKey: ["community-person", id],
@@ -48,7 +50,7 @@ export const CommunityDetail = ({ id, config: _config }: Props) => {
         throw e;
       }
     },
-    enabled: !!id
+    enabled: !!id && signedIn
   });
 
   const householdId = personData?.householdId;
@@ -83,6 +85,8 @@ export const CommunityDetail = ({ id, config: _config }: Props) => {
   const mapsHref = addressLine1
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${addressLine1}, ${city || ""} ${state || ""} ${zip || ""}`.replace(/\s+/g, " ").trim())}`
     : "";
+
+  if (!signedIn) return <SignInPrompt title={Locale.label("mobile.screens.signInToView").replace("{}", Locale.label("mobile.screenTitles.directory").toLowerCase())} lede="" />;
 
   if (person === undefined) {
     return (

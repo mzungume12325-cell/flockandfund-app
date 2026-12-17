@@ -40,13 +40,9 @@ export const EventPageContent = ({ event, icsUrl, labels }: Props) => {
   const whenText = ruleText ? [ruleText, times].filter(Boolean).join(", ") : dateLine;
   const rooms = (event.roomNames || []).join(", ");
 
-  const goBack = (e: React.MouseEvent) => {
-    if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
-  };
-
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Link href="/" onClick={goBack} data-testid="event-back-link" style={{ display: "inline-block", color: "var(--accent, #2A6F97)", textDecoration: "none", marginBottom: 14 }}>← {labels.allEvents}</Link>
+      <Link href="/events" data-testid="event-back-link" style={{ display: "inline-block", color: "var(--accent, #2A6F97)", textDecoration: "none", marginBottom: 14 }}>← {labels.allEvents}</Link>
       {event.photoUrl && <Box component="img" src={event.photoUrl} alt={event.title || ""} data-testid="event-photo" sx={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 3, display: "block" }} />}
       <Box sx={{ display: "grid", gap: { xs: 3, md: 6 }, gridTemplateColumns: { xs: "1fr", md: "1fr 320px" }, pt: 3.5, pb: 6 }}>
         <Box>
