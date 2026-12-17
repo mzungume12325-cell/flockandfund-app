@@ -606,6 +606,8 @@
       "card": "Tarjeta",
       "cardNotReady": "El campo de la tarjeta aún se está cargando. Espera un momento e inténtalo de nuevo.",
       "cardSavedNote": "Guardamos esta tarjeta en tu cuenta para que la próxima vez sea más rápido.",
+      "saveCard": "Guardar esta tarjeta para la próxima vez",
+      "cardKeptForRepeat": "Las ofrendas periódicas guardan esta tarjeta en tu cuenta para que cada ofrenda se pueda procesar.",
       "change": "Cambiar",
       "chooseFund": "Elige un fondo",
       "coverFees": "Cubrir las comisiones: +{}",

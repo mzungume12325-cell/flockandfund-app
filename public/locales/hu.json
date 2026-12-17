@@ -606,6 +606,8 @@
       "card": "Kártya",
       "cardNotReady": "A kártyamező még töltődik. Várj egy kicsit, és próbáld újra.",
       "cardSavedNote": "Ezt a kártyát elmentjük a fiókodhoz, így legközelebb gyorsabb lesz.",
+      "saveCard": "Kártya mentése a következő alkalomra",
+      "cardKeptForRepeat": "Az ismétlődő adományok a fiókodban tartják ezt a kártyát, hogy minden adomány teljesülhessen.",
       "change": "Módosítás",
       "chooseFund": "Válassz alapot",
       "coverFees": "A díjakat én fizetem: +{}",

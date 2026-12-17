@@ -606,6 +606,8 @@
       "card": "Thẻ",
       "cardNotReady": "Ô nhập thẻ vẫn đang tải. Hãy đợi một chút rồi thử lại.",
       "cardSavedNote": "Chúng tôi lưu thẻ này vào tài khoản của bạn để lần sau nhanh hơn.",
+      "saveCard": "Lưu thẻ này cho lần sau",
+      "cardKeptForRepeat": "Các khoản dâng định kỳ giữ thẻ này trong tài khoản của bạn để mỗi lần dâng đều thực hiện được.",
       "change": "Thay đổi",
       "chooseFund": "Chọn quỹ",
       "coverFees": "Trả luôn phí: +{}",

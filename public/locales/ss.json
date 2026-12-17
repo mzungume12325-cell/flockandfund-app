@@ -606,6 +606,8 @@
       "card": "Likhadi",
       "cardNotReady": "Libhokisi lelikhadi lisalayisha. Lindza kancane bese uzama futsi.",
       "cardSavedNote": "Sigcina lelikhadi ku-akhawunti yakho kute ngelikusasa kushesha.",
+      "saveCard": "Gcina leli khadi kwesikhatsi lesitako",
+      "cardKeptForRepeat": "Tipho letiphindvwako tigcina leli khadi ku-akhawunti yakho kuze sipho ngasinye sihambe.",
       "change": "Shintja",
       "chooseFund": "Khetsa sikhwama",
       "coverFees": "Khokhela imali yekusebenta: +{}",

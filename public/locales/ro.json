@@ -606,6 +606,8 @@
       "card": "Card",
       "cardNotReady": "Câmpul pentru card încă se încarcă. Așteptați puțin și încercați din nou.",
       "cardSavedNote": "Păstrăm acest card în contul dvs., ca data viitoare să fie mai rapid.",
+      "saveCard": "Salvează acest card pentru data viitoare",
+      "cardKeptForRepeat": "Darurile recurente păstrează acest card în contul tău, ca fiecare dar să poată fi procesat.",
       "change": "Schimbă",
       "chooseFund": "Alegeți un fond",
       "coverFees": "Acopăr comisioanele: +{}",

@@ -606,6 +606,8 @@
       "card": "Karte",
       "cardNotReady": "Das Kartenfeld lädt noch. Warten Sie einen Moment und versuchen Sie es erneut.",
       "cardSavedNote": "Wir speichern diese Karte in Ihrem Konto, damit es beim nächsten Mal schneller geht.",
+      "saveCard": "Diese Karte für das nächste Mal speichern",
+      "cardKeptForRepeat": "Regelmäßige Gaben behalten diese Karte in deinem Konto, damit jede Gabe durchgeht.",
       "change": "Ändern",
       "chooseFund": "Fonds auswählen",
       "coverFees": "Gebühren übernehmen: +{}",

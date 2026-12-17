@@ -5,7 +5,7 @@
 // the screen is ours. Churches on Connect giving send their Stripe account with the gateway, and Stripe must be
 // loaded with it or the card is made on the wrong account (see tools/connect-giving-form.cjs).
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Button, CircularProgress, Switch, Typography } from "@mui/material";
+import { Box, Button, Checkbox, CircularProgress, FormControlLabel, Switch, Typography } from "@mui/material";
 import { loadStripe } from "@stripe/stripe-js";
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 import { ApiHelper, CurrencyHelper, Locale } from "@churchapps/apphelper";
@@ -14,7 +14,7 @@ import type { ChurchInterface, FundInterface, PersonInterface } from "@churchapp
 import { mobileTheme } from "./mobileTheme";
 import { Eyebrow, QuietEmpty, Sheet, TextLink } from "./kit";
 import {
-  QUICK_AMOUNTS, MIN_GIFT, addCardRequest, canGive, chargeRequest, cleanAmountInput, feeRequest, giftTotal, isPaid, lostConnection,
+  QUICK_AMOUNTS, MIN_GIFT, addCardRequest, defaultFundId, forgetCardRequest, canGive, chargeRequest, cleanAmountInput, feeRequest, giftTotal, isPaid, lostConnection,
   methodLabel, needsBankCheck, parseAmount, readError, stripeReason, tidyAmount
 } from "../helpers/giveForm";
 import type { GiveFrequency, GiveMethod } from "../helpers/giveForm";
@@ -102,6 +102,7 @@ const GiveFormInner = ({ church, churchLogo, person, customerId, paymentMethods,
   const [fundId, setFundId] = useState("");
   const [fundSheet, setFundSheet] = useState(false);
   const [frequency, setFrequency] = useState<GiveFrequency>("once");
+  const [keepCard, setKeepCard] = useState(true);
   const [methodId, setMethodId] = useState<string>(methods[0]?.id || NEW_CARD);
   const [cover, setCover] = useState(gateway.payFees === true);
   const [quote, setQuote] = useState<{ amount: number; type: "card" | "bank"; fee: number } | null>(null);
@@ -128,7 +129,7 @@ const GiveFormInner = ({ church, churchLogo, person, customerId, paymentMethods,
         if (!alive) return;
         const list = Array.isArray(data) ? data : [];
         setFunds(list);
-        setFundId((current) => current || list[0]?.id || "");
+        setFundId((current) => current || defaultFundId(list));
       })
       .catch(() => { if (alive) setFunds([]); });
     return () => { alive = false; };
@@ -221,6 +222,13 @@ const GiveFormInner = ({ church, churchLogo, person, customerId, paymentMethods,
         if (check.paymentIntent?.status !== "succeeded") { setError(Locale.label("mobile.giving.giftNotFinished")); return; }
       } else if (!isPaid(result)) { problem(readError(result)); return; }
 
+      // Unticked "Save this card": take the new card off the account again. The gift has gone through, so a
+      // failure here is only logged; the member can still remove the card under My giving.
+      const added = newCardSaved.current;
+      if (added && frequency === "once" && !keepCard) {
+        const custId = added.customerId || customerId;
+        if (custId) ApiHelper.delete(forgetCardRequest(added.id, custId).endpoint, "GivingApi").catch((e) => console.warn("Could not remove the card after the gift", e));
+      }
       newCardSaved.current = null;
       setDone({ total: body.amount, fund: fund.name || "", frequency });
       onGiven();
@@ -373,7 +381,16 @@ const GiveFormInner = ({ church, churchLogo, person, customerId, paymentMethods,
             <Box data-testid="give-card-field" sx={{ px: "16px", py: "15px", borderRadius: "10px", border: `1px solid ${tc.border}`, bgcolor: "#FFFFFF" }}>
               <CardElement options={{ style: { base: { fontSize: "16px", color: "#1A1917", "::placeholder": { color: "#857F74" } } }, disabled: busy, disableLink: true }} onChange={(e) => { if (!e.complete) newCardSaved.current = null; }} />
             </Box>
-            <Typography sx={{ mt: "8px", fontSize: 13, lineHeight: "18px", color: tc.textSecondary }}>{Locale.label("mobile.giving.cardSavedNote")}</Typography>
+            {frequency === "once" ? (
+              <FormControlLabel
+                data-testid="give-keep-card"
+                sx={{ mt: "4px", ml: "-6px", "& .MuiFormControlLabel-label": { fontSize: 14, color: tc.textSecondary } }}
+                control={<Checkbox size="small" checked={keepCard} disabled={busy} onChange={(e) => setKeepCard(e.target.checked)} />}
+                label={Locale.label("mobile.giving.saveCard")}
+              />
+            ) : (
+              <Typography sx={{ mt: "8px", fontSize: 13, lineHeight: "18px", color: tc.textSecondary }}>{Locale.label("mobile.giving.cardKeptForRepeat")}</Typography>
+            )}
           </Box>
         )}
       </Section>

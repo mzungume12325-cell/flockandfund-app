@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  addCardRequest, addMoney, canGive, chargeRequest, cleanAmountInput, feeRequest, giftTotal, intervalFor, isPaid, lostConnection,
+  addCardRequest, addMoney, canGive, defaultFundId, forgetCardRequest, chargeRequest, cleanAmountInput, feeRequest, giftTotal, intervalFor, isPaid, lostConnection,
   methodLabel, needsBankCheck, parseAmount, readError, stripeReason, tidyAmount
 } from "../../src/app/[sdSlug]/mobile/helpers/giveForm.ts";
 
@@ -154,5 +154,25 @@ describe("give form answers", () => {
   it("names a saved card or bank", () => {
     assert.equal(methodLabel({ name: "visa", last4: "4242" }), "Visa ····4242");
     assert.equal(methodLabel({ name: null, last4: null }), "");
+  });
+});
+
+describe("defaultFundId", () => {
+  it("starts on the general fund, not the first in the list", () => {
+    const funds = [{ id: "a", name: "Benevolence Fund" }, { id: "b", name: "Building Fund" }, { id: "c", name: "General Fund" }];
+    assert.equal(defaultFundId(funds), "c");
+  });
+  it("takes tithes or offering when there is no general fund", () => {
+    assert.equal(defaultFundId([{ id: "a", name: "Missions" }, { id: "b", name: "Tithes & Offerings" }]), "b");
+  });
+  it("falls back to the first fund, and to nothing for an empty list", () => {
+    assert.equal(defaultFundId([{ id: "a", name: "Missions" }, { id: "b", name: "Youth" }]), "a");
+    assert.equal(defaultFundId([]), "");
+  });
+});
+
+describe("forgetCardRequest", () => {
+  it("removes the card from the giver's account", () => {
+    assert.equal(forgetCardRequest("pm_1", "cus_2").endpoint, "/paymentmethods/pm_1/cus_2?provider=stripe");
   });
 });

@@ -12,6 +12,11 @@ import { MobileQueryProvider } from "./MobileQueryProvider";
 import MobileGoogleAnalytics from "./MobileGoogleAnalytics";
 import { useHydrateSession } from "./hooks/useHydrateSession";
 import { useHashScroll } from "@/hooks/useHashScroll";
+import { addEnglishFallbacks } from "@/helpers/englishFallbacks";
+
+// The member app has its own layout (not ClientLayout), so it needs the English words too, or the loading
+// spinner's label read "mobile.screens.loading" until the translations arrived.
+addEnglishFallbacks();
 
 // Child effects run before this component's useEffect, and production runs them once.
 // Session restore posts /users/login from a child effect, so the API URLs have to exist first.

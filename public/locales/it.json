@@ -606,6 +606,8 @@
       "card": "Carta",
       "cardNotReady": "Il campo della carta si sta ancora caricando. Attendi un momento e riprova.",
       "cardSavedNote": "Salviamo questa carta sul tuo account per fare prima la prossima volta.",
+      "saveCard": "Salva questa carta per la prossima volta",
+      "cardKeptForRepeat": "Le offerte ricorrenti conservano questa carta nel tuo account perché ogni offerta vada a buon fine.",
       "change": "Cambia",
       "chooseFund": "Scegli un fondo",
       "coverFees": "Copri le commissioni: +{}",

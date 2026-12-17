@@ -606,6 +606,8 @@
       "card": "Carte",
       "cardNotReady": "Le champ de carte est encore en chargement. Patientez un instant et réessayez.",
       "cardSavedNote": "Nous gardons cette carte sur votre compte pour aller plus vite la prochaine fois.",
+      "saveCard": "Enregistrer cette carte pour la prochaine fois",
+      "cardKeptForRepeat": "Les dons réguliers gardent cette carte sur votre compte pour que chaque don puisse passer.",
       "change": "Modifier",
       "chooseFund": "Choisir un fonds",
       "coverFees": "Couvrir les frais : +{}",

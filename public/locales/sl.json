@@ -606,6 +606,8 @@
       "card": "Kartica",
       "cardNotReady": "Polje za kartico se še nalaga. Počakajte trenutek in poskusite znova.",
       "cardSavedNote": "To kartico shranimo v vaš račun, da bo naslednjič hitreje.",
+      "saveCard": "Shrani to kartico za naslednjič",
+      "cardKeptForRepeat": "Ponavljajoči se darovi to kartico hranijo v vašem računu, da lahko vsak dar uspe.",
       "change": "Spremeni",
       "chooseFund": "Izberite sklad",
       "coverFees": "Pokrij stroške: +{}",

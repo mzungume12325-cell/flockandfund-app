@@ -606,6 +606,8 @@
       "card": "银行卡",
       "cardNotReady": "银行卡输入框仍在加载。请稍等后重试。",
       "cardSavedNote": "我们会把这张卡保存在您的账户中，下次奉献更快捷。",
+      "saveCard": "保存此卡以便下次使用",
+      "cardKeptForRepeat": "定期奉献会将此卡保留在您的账户中，以便每次奉献都能完成。",
       "change": "更改",
       "chooseFund": "选择基金",
       "coverFees": "承担手续费：+{}",

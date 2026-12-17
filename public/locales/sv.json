@@ -606,6 +606,8 @@
       "card": "Kort",
       "cardNotReady": "Kortrutan laddas fortfarande. Vänta en stund och försök igen.",
       "cardSavedNote": "Vi sparar kortet på ditt konto så att det går snabbare nästa gång.",
+      "saveCard": "Spara det här kortet till nästa gång",
+      "cardKeptForRepeat": "Återkommande gåvor behåller det här kortet på ditt konto så att varje gåva kan gå igenom.",
       "change": "Ändra",
       "chooseFund": "Välj en fond",
       "coverFees": "Täck avgifterna: +{}",

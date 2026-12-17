@@ -606,6 +606,8 @@
       "card": "카드",
       "cardNotReady": "카드 입력란을 아직 불러오는 중입니다. 잠시 후 다시 시도해 주세요.",
       "cardSavedNote": "다음에 더 빠르게 헌금할 수 있도록 이 카드를 계정에 저장합니다.",
+      "saveCard": "다음을 위해 이 카드 저장",
+      "cardKeptForRepeat": "정기 헌금은 매번 헌금이 처리될 수 있도록 이 카드를 계정에 보관합니다.",
       "change": "변경",
       "chooseFund": "기금 선택",
       "coverFees": "수수료 부담하기: +{}",

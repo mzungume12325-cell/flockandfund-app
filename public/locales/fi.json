@@ -606,6 +606,8 @@
       "card": "Kortti",
       "cardNotReady": "Korttikenttä latautuu vielä. Odota hetki ja yritä uudelleen.",
       "cardSavedNote": "Tallennamme tämän kortin tiliisi, jotta ensi kerralla on nopeampaa.",
+      "saveCard": "Tallenna tämä kortti seuraavaa kertaa varten",
+      "cardKeptForRepeat": "Toistuvat lahjat pitävät tämän kortin tililläsi, jotta jokainen lahja menee läpi.",
       "change": "Vaihda",
       "chooseFund": "Valitse rahasto",
       "coverFees": "Maksa kulut: +{}",

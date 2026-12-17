@@ -606,6 +606,8 @@
       "card": "Kortelė",
       "cardNotReady": "Kortelės laukelis dar įkeliamas. Palaukite akimirką ir bandykite dar kartą.",
       "cardSavedNote": "Šią kortelę išsaugome jūsų paskyroje, kad kitą kartą būtų greičiau.",
+      "saveCard": "Išsaugoti šią kortelę kitam kartui",
+      "cardKeptForRepeat": "Pasikartojančios aukos laiko šią kortelę jūsų paskyroje, kad kiekviena auka būtų atlikta.",
       "change": "Keisti",
       "chooseFund": "Pasirinkite fondą",
       "coverFees": "Padengti mokesčius: +{}",

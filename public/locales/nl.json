@@ -606,6 +606,8 @@
       "card": "Kaart",
       "cardNotReady": "Het kaartveld is nog aan het laden. Wacht even en probeer het opnieuw.",
       "cardSavedNote": "We bewaren deze kaart bij je account, zodat het de volgende keer sneller gaat.",
+      "saveCard": "Deze kaart bewaren voor de volgende keer",
+      "cardKeptForRepeat": "Terugkerende giften bewaren deze kaart in je account zodat elke gift kan doorgaan.",
       "change": "Wijzigen",
       "chooseFund": "Kies een fonds",
       "coverFees": "Kosten betalen: +{}",

@@ -606,6 +606,8 @@
       "card": "Kort",
       "cardNotReady": "Kortfeltet lastes fortsatt. Vent litt og prøv igjen.",
       "cardSavedNote": "Vi lagrer kortet på kontoen din, så går det raskere neste gang.",
+      "saveCard": "Lagre dette kortet til neste gang",
+      "cardKeptForRepeat": "Gjentakende gaver beholder dette kortet på kontoen din slik at hver gave kan gå gjennom.",
       "change": "Endre",
       "chooseFund": "Velg et fond",
       "coverFees": "Dekk gebyrene: +{}",

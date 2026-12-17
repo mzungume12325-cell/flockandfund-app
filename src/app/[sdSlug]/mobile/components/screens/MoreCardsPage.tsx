@@ -65,6 +65,9 @@ export const MoreCardsPage = ({ config }: Props) => {
     return out.filter((g) => g.length > 0);
   }, [visible]);
 
+  // The directory was only reachable from Me; list it here too unless the church already added a link to it.
+  const hasDirectoryLink = useMemo(() => groups.some((g) => g.some((l) => linkTarget(l)?.href?.startsWith("/mobile/community"))), [groups]);
+
   const linkRow = (l: LinkInterface) => {
     const target = linkTarget(l)!;
     return (
@@ -113,6 +116,7 @@ export const MoreCardsPage = ({ config }: Props) => {
         <PlateSection title={Locale.label("mobile.more.account")}>
           <RowList>
             {signedIn && <Row href="/mobile/me" leading={<Icon sx={leadIconSx}>person</Icon>} title={Locale.label("mobile.me.title")} chevron />}
+            {signedIn && !hasDirectoryLink && <Row href="/mobile/community" leading={<Icon sx={leadIconSx}>people</Icon>} title={Locale.label("mobile.screenTitles.directory")} chevron data-testid="more-row-directory" />}
             <Row
               leading={<Icon sx={leadIconSx}>dark_mode</Icon>}
               title={Locale.label("mobile.more.appearance")}

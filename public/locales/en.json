@@ -606,6 +606,8 @@
       "card": "Card",
       "cardNotReady": "The card box is still loading. Wait a moment and try again.",
       "cardSavedNote": "We keep this card on your account so next time is quicker.",
+      "saveCard": "Save this card for next time",
+      "cardKeptForRepeat": "Repeating gifts keep this card on your account so each gift can go through.",
       "change": "Change",
       "chooseFund": "Choose a fund",
       "coverFees": "Cover the fees: +{}",

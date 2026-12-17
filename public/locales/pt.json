@@ -606,6 +606,8 @@
       "card": "Cartão",
       "cardNotReady": "O campo do cartão ainda está carregando. Espere um momento e tente de novo.",
       "cardSavedNote": "Guardamos este cartão na sua conta para que a próxima vez seja mais rápida.",
+      "saveCard": "Guardar este cartão para a próxima vez",
+      "cardKeptForRepeat": "As ofertas recorrentes mantêm este cartão na sua conta para que cada oferta possa ser processada.",
       "change": "Alterar",
       "chooseFund": "Escolha um fundo",
       "coverFees": "Cobrir as taxas: +{}",

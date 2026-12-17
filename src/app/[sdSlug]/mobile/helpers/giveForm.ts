@@ -76,6 +76,22 @@ export const feeRequest = (churchId: string, amount: number, gatewayId: string |
   return { endpoint: "/donate/fee?churchId=" + (churchId || ""), body };
 };
 
+// The fund a gift starts on: the church's general fund when it has one, not simply the first in the list
+// (alphabetical order put "Benevolence Fund" first at the demo church).
+const GENERAL_FUND = [/\bgeneral\b/i, /\btithes?\b/i, /\boffering/i, /\boperating\b/i];
+export const defaultFundId = (funds: { id?: string; name?: string }[]): string => {
+  for (const rule of GENERAL_FUND) {
+    const hit = funds.find((f) => f.id && rule.test(f.name || ""));
+    if (hit) return hit.id!;
+  }
+  return funds[0]?.id || "";
+};
+
+// A one-time gift with "Save this card" unticked: the card is added (the charge needs it on the account), then removed.
+export const forgetCardRequest = (paymentMethodId: string, customerId: string) => ({
+  endpoint: "/paymentmethods/" + encodeURIComponent(paymentMethodId) + "/" + encodeURIComponent(customerId) + "?provider=stripe"
+});
+
 export const addCardRequest = (stripePaymentMethodId: string, person: { id: string; email: string; name: string }, churchId: string, gatewayId: string | undefined) => ({
   endpoint: "/paymentmethods/addcard",
   body: { id: stripePaymentMethodId, personId: person.id, email: person.email, name: person.name, churchId, provider: "stripe", gatewayId }

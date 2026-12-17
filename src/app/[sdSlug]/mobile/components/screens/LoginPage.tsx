@@ -134,7 +134,14 @@ export const MobileLoginScreen = ({ config }: Props) => {
   }>(null);
   const attemptedAutoLoginRef = useRef(false);
 
-  const showError = (msg: string) => setSnack({ open: true, msg, severity: "error" });
+  // On the sign-in form the error stays above the button until the person edits a field: a pop-up that
+  // vanishes after a few seconds was easy to miss (tester, 2026-12-17).
+  const [loginError, setLoginError] = useState("");
+  useEffect(() => { setLoginError(""); }, [mode]);
+  const showError = (msg: string) => {
+    if (mode === "login") setLoginError(msg);
+    else setSnack({ open: true, msg, severity: "error" });
+  };
   const showInfo = (msg: string) => setSnack({ open: true, msg, severity: "info" });
 
   const churchName = config?.church?.name || "";
@@ -537,7 +544,7 @@ export const MobileLoginScreen = ({ config }: Props) => {
       label={Locale.label("mobile.screens.emailLabel")}
       placeholder={Locale.label("mobile.screens.emailPlaceholder")}
       value={email}
-      onChange={(e) => setEmail(e.target.value)}
+      onChange={(e) => { setEmail(e.target.value); setLoginError(""); }}
       onBlur={onBlur}
       type="email"
       inputProps={{ inputMode: "email", autoComplete: "email", autoCapitalize: "none", autoCorrect: "off" }}
@@ -558,13 +565,16 @@ export const MobileLoginScreen = ({ config }: Props) => {
         label={Locale.label("mobile.screens.passwordLabel")}
         placeholder={Locale.label("mobile.screens.passwordPlaceholder")}
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => { setPassword(e.target.value); setLoginError(""); }}
         type={showPassword ? "text" : "password"}
         inputProps={{ autoComplete: "current-password" }}
         fullWidth
         InputProps={{ endAdornment: passwordToggle }}
         disabled={loading}
       />
+      {loginError && (
+        <Alert severity="error" role="alert" data-testid="login-error">{loginError}</Alert>
+      )}
       <Button type="submit" variant="contained" fullWidth disabled={loading} size="large">
         {loading ? spinner : Locale.label("mobile.login.signIn")}
       </Button>

@@ -606,6 +606,8 @@
       "card": "Kart",
       "cardNotReady": "Kart alanı hâlâ yükleniyor. Biraz bekleyip tekrar deneyin.",
       "cardSavedNote": "Bir dahaki sefere daha hızlı olsun diye bu kartı hesabınızda saklıyoruz.",
+      "saveCard": "Bu kartı bir dahaki sefere kaydet",
+      "cardKeptForRepeat": "Düzenli bağışlar, her bağışın gerçekleşebilmesi için bu kartı hesabınızda tutar.",
       "change": "Değiştir",
       "chooseFund": "Bir fon seçin",
       "coverFees": "Ücretleri karşıla: +{}",

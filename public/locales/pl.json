@@ -606,6 +606,8 @@
       "card": "Karta",
       "cardNotReady": "Pole karty jeszcze się ładuje. Poczekaj chwilę i spróbuj ponownie.",
       "cardSavedNote": "Zachowamy tę kartę na Twoim koncie, żeby następnym razem było szybciej.",
+      "saveCard": "Zapisz tę kartę na następny raz",
+      "cardKeptForRepeat": "Darowizny cykliczne przechowują tę kartę na Twoim koncie, aby każda darowizna mogła zostać zrealizowana.",
       "change": "Zmień",
       "chooseFund": "Wybierz fundusz",
       "coverFees": "Pokryj opłaty: +{}",

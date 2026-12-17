@@ -606,6 +606,8 @@
       "card": "Karta",
       "cardNotReady": "Pole pro kartu se ještě načítá. Chvíli počkejte a zkuste to znovu.",
       "cardSavedNote": "Tuto kartu si uložíme k vašemu účtu, aby to příště bylo rychlejší.",
+      "saveCard": "Uložit tuto kartu na příště",
+      "cardKeptForRepeat": "Opakované dary si tuto kartu ponechají ve vašem účtu, aby každý dar mohl proběhnout.",
       "change": "Změnit",
       "chooseFund": "Vyberte fond",
       "coverFees": "Uhradit poplatky: +{}",

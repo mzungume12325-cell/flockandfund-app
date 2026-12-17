@@ -606,6 +606,8 @@
       "card": "Card",
       "cardNotReady": "Naglo-load pa ang card box. Maghintay sandali at subukan muli.",
       "cardSavedNote": "Itinatago namin ang card na ito sa iyong account para mas mabilis sa susunod.",
+      "saveCard": "I-save ang card na ito para sa susunod",
+      "cardKeptForRepeat": "Itinatago ng mga paulit-ulit na handog ang card na ito sa iyong account para matuloy ang bawat handog.",
       "change": "Palitan",
       "chooseFund": "Pumili ng pondo",
       "coverFees": "Sagutin ang mga fee: +{}",

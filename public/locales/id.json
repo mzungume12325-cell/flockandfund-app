@@ -606,6 +606,8 @@
       "card": "Kartu",
       "cardNotReady": "Kotak kartu masih dimuat. Tunggu sebentar lalu coba lagi.",
       "cardSavedNote": "Kami menyimpan kartu ini di akun Anda supaya lain kali lebih cepat.",
+      "saveCard": "Simpan kartu ini untuk lain kali",
+      "cardKeptForRepeat": "Persembahan berulang menyimpan kartu ini di akun Anda agar setiap persembahan dapat diproses.",
       "change": "Ubah",
       "chooseFund": "Pilih dana",
       "coverFees": "Tanggung biayanya: +{}",
