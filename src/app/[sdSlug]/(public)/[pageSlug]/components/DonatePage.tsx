@@ -6,6 +6,8 @@ import { NonAuthDonationWrapper } from "@churchapps/apphelper/website";
 import { UserHelper, Locale } from "@churchapps/apphelper";
 import { Button, Container, Grid, Icon, Link, Typography } from "@mui/material";
 import { useRouter } from "next/navigation";
+import { useCookies } from "react-cookie";
+import UserContext from "@/context/UserContext";
 import { CampaignProgress } from "@/components/donate/CampaignProgress";
 import { memberDonateUrl } from "../../../mobile/helpers/memberDonateUrl";
 
@@ -17,10 +19,26 @@ export function DonatePage(props: Props) {
   // state during render, mismatching the SSR snapshot. Defer until mount.
   const [mounted, setMounted] = React.useState(false);
   const router = useRouter();
+  const context = React.useContext(UserContext);
+  const [cookies] = useCookies(["jwt"]);
+  // A signed-in member's session is restored a moment after the page opens. Until then a member would see the
+  // visitor form and "Please login", so while a sign-in cookie is there we wait (at most a few seconds) for it.
+  const [waitingForSession, setWaitingForSession] = React.useState(true);
+  const signedIn = !!(UserHelper.currentUserChurch?.person?.id || context?.person?.id);
+
+  React.useEffect(() => { setMounted(true); }, []);
   React.useEffect(() => {
-    if (UserHelper.currentUserChurch?.person?.id) router.replace(memberDonateUrl(window.location.search));
-    setMounted(true);
-  }, []);
+    if (signedIn) router.replace(memberDonateUrl(window.location.search));
+  }, [signedIn]);
+  React.useEffect(() => {
+    if (!cookies.jwt) { setWaitingForSession(false); return; }
+    const timer = setTimeout(() => setWaitingForSession(false), 4000);
+    return () => clearTimeout(timer);
+  }, [cookies.jwt]);
+
+  if (mounted && (signedIn || (cookies.jwt && waitingForSession))) {
+    return <Container><h1>{Locale.label("pageSlug.donate", "Donate")}</h1><p>{Locale.label("mobile.screens.loading", "Loading...")}</p></Container>;
+  }
 
   return <>
     <Container>
