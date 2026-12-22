@@ -15,7 +15,7 @@ import { DefaultPageWrapper } from "../../[pageSlug]/components/DefaultPageWrapp
 import { SermonActions } from "./SermonActions";
 import { Animate } from "@churchapps/apphelper/website";
 import "@/styles/vendor/animations.css";
-import { DateHelper } from "@churchapps/helpers";
+import { churchZone, longDay } from "@/helpers/churchZone";
 
 type PageParams = Promise<{ sdSlug: string; sermonId: string; }>;
 
@@ -69,10 +69,7 @@ export default async function SermonPage({ params }: { params: PageParams }) {
   const audioUrl = embedUrl ? null : sermonAudioUrl(sermon);
   // Download shows whenever the sermon has an audio file, even when a video takes the player's place.
   const downloadHref = sermonAudioUrl(sermon) ? sermonDownloadHref(config.church.id!, sermon.id!) : null;
-  const publishDate = sermon.publishDate ? new Date(sermon.publishDate) : null;
-  const dateLabel = publishDate && !isNaN(publishDate.getTime())
-    ? publishDate.toLocaleDateString(DateHelper.normalizeLocale((config.appearance as { region?: string })?.region), { year: "numeric", month: "long", day: "numeric" })
-    : null;
+  const dateLabel = longDay(sermon.publishDate, (config.appearance as { region?: string })?.region, churchZone(config.church));
 
   return (
     <>

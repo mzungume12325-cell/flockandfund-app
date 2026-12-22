@@ -2,7 +2,7 @@
 
 import React, { useContext, useMemo } from "react";
 import { Box, Skeleton } from "@mui/material";
-import { Locale } from "@churchapps/apphelper";
+import { DateHelper, Locale } from "@churchapps/apphelper";
 import UserContext from "@/context/UserContext";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { LoadErrorAlert } from "../LoadErrorAlert";
@@ -24,7 +24,7 @@ export const MyAttendancePage = (_props: Props) => {
     const result: { key: string; label: string; items: MyAttendanceRecord[] }[] = [];
     (records || []).forEach((r) => {
       if (!r.visitDate) return;
-      const d = new Date(r.visitDate);
+      const d = DateHelper.toDate(r.visitDate);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       let month = result.find((m) => m.key === key);
       if (!month) {

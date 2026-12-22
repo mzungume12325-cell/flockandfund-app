@@ -46,9 +46,12 @@ export const householdLine = (lastName: string | null | undefined, people: numbe
 
 export interface GiftLike { donationDate?: string | Date | null; currency?: string | null; amount?: number | string | null; fund?: { amount?: number | string | null } | null }
 
+// A gift's date is a day sent as midnight UTC; read as a moment, January 1 is still last year in the US.
+const giftYear = (date: string | Date) => (typeof date === "string" ? Number(date.slice(0, 4)) : date.getFullYear());
+
 /** This calendar year's gifts. Gifts in more than one currency cannot be added up without the exchange table, so the total is null then. */
 export const givenInYear = (gifts: GiftLike[], year: number) => {
-  const mine = gifts.filter((g) => g.donationDate && new Date(g.donationDate).getFullYear() === year);
+  const mine = gifts.filter((g) => g.donationDate && giftYear(g.donationDate) === year);
   const currencies = new Set(mine.map((g) => (g.currency || "usd").toLowerCase()));
   const total = currencies.size === 1 ? mine.reduce((sum, g) => sum + Number(g.fund?.amount ?? g.amount ?? 0), 0) : null;
   return { year, count: mine.length, total, currency: [...currencies][0] || "usd" };

@@ -6,37 +6,48 @@ import { Box, Button, Container, Typography } from "@mui/material";
 import { MarkdownPreviewLight } from "@churchapps/apphelper/markdown";
 import { EventHelper } from "@churchapps/helpers";
 import type { EventInterface } from "@churchapps/helpers";
-import { buildOccurrences, timeRange } from "@/helpers/EventOccurrences";
+import { zoneNote } from "@/helpers/churchZone";
+import { nextOccurrence, seriesRule, timeRange } from "@/helpers/EventOccurrences";
 
 export interface EventPageLabels { allEvents: string; when: string; where: string; register: string; addToCalendar: string; }
 
 // Labels come from the server page: the client Locale loads asynchronously and would flash raw keys.
-interface Props { event: EventInterface & { roomNames?: string[]; photoUrl?: string; location?: string }; icsUrl: string; labels: EventPageLabels; }
+// timeZone is the church's, so the server and every visitor print the same date and time; next is the repeating event's next date.
+interface Props {
+  event: EventInterface & { roomNames?: string[]; photoUrl?: string; location?: string };
+  icsUrl: string;
+  labels: EventPageLabels;
+  locale: string;
+  timeZone?: string;
+  next?: { start: string; end: string };
+}
 
-const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+const longDate = (d: Date, locale: string, timeZone?: string) => d.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone });
 
-export const EventPageContent = ({ event, icsUrl, labels }: Props) => {
-  const [when, setWhen] = useState({ start: new Date(event.start || ""), end: new Date(event.end || event.start || "") });
+export const EventPageContent = ({ event, icsUrl, labels, locale, timeZone, next: serverNext }: Props) => {
+  const [when, setWhen] = useState({ start: new Date(serverNext?.start || event.start || ""), end: new Date(serverNext?.end || event.end || event.start || "") });
   const [ruleText, setRuleText] = useState("");
+  // With no church time zone the server would print its own; show the date once the page is running in the visitor's.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const canTellTime = !!timeZone || hydrated;
 
   useEffect(() => {
     EventHelper.ensureInitialized().then(() => {
-      const now = new Date();
-      const windowEnd = new Date(now);
-      windowEnd.setFullYear(windowEnd.getFullYear() + 1);
-      const next = buildOccurrences([event], now, windowEnd, 1)[0];
+      const next = nextOccurrence(event, timeZone);
       if (next) setWhen({ start: next.start, end: next.end });
       if (event.recurrenceRule) {
         try {
-          const text = EventHelper.getFullRRule(event).toText();
+          const text = seriesRule(event, timeZone).toText();
           setRuleText(text.charAt(0).toUpperCase() + text.slice(1));
         } catch { setRuleText(""); }
       }
     });
-  }, [event]);
+  }, [event, timeZone]);
 
-  const times = event.allDay ? "" : timeRange(when.start, when.end);
-  const dateLine = [longDate(when.start), times].filter(Boolean).join(" · ");
+  // A visitor elsewhere sees which clock this is; the tiles and the sign-up page print their own.
+  const times = event.allDay || !canTellTime ? "" : timeRange(when.start, when.end, locale, timeZone) + (hydrated ? zoneNote(when.start, locale, timeZone) : "");
+  const dateLine = [canTellTime && longDate(when.start, locale, timeZone), times].filter(Boolean).join(" · ");
   const whenText = ruleText ? [ruleText, times].filter(Boolean).join(", ") : dateLine;
   const rooms = (event.roomNames || []).join(", ");
 

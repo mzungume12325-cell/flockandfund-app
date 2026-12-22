@@ -14,6 +14,7 @@ import {
 import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { RRuleEditor } from "@churchapps/apphelper/website";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
+import { endsOnWholeDay, weeklyRuleFor } from "@/helpers/recurrenceRule";
 import { mobileTheme } from "../mobileTheme";
 import { navigateBack } from "../util";
 import { PageHead, Plate, PlateSection, QuietEmpty, Row, RowList, StatusBadge } from "../kit";
@@ -79,9 +80,11 @@ export const RequestEventPage = ({ config }: Props) => {
     return isNaN(d.getTime()) ? new Date() : d;
   }, [start]);
 
+  const handleRuleChange = React.useCallback((next: string) => setRRule(endsOnWholeDay(next)), []);
+
   const toggleRecurring = (checked: boolean) => {
     setRecurring(checked);
-    if (checked && !rRule) setRRule("FREQ=WEEKLY;INTERVAL=1");
+    if (checked && !rRule) setRRule(weeklyRuleFor(rruleStartDate));
     if (!checked) setRRule("");
   };
 
@@ -216,7 +219,7 @@ export const RequestEventPage = ({ config }: Props) => {
           {switchRow(Locale.label("mobile.requests.recurring"), recurring, toggleRecurring)}
           {recurring && (
             <Grid container spacing={1}>
-              <RRuleEditor start={rruleStartDate} rRule={rRule || ""} onChange={(next: string) => setRRule(next)} />
+              <RRuleEditor start={rruleStartDate} rRule={rRule || ""} onChange={handleRuleChange} />
             </Grid>
           )}
           {error && <Typography sx={{ color: tc.error, fontSize: 14 }}>{error}</Typography>}

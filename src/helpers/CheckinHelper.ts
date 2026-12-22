@@ -1,4 +1,4 @@
-import { ArrayHelper } from "@churchapps/apphelper";
+import { ArrayHelper, DateHelper } from "@churchapps/apphelper";
 import type { GroupInterface } from "@churchapps/helpers";
 import type { GroupServiceTimeInterface } from "@churchapps/helpers";
 import type { PersonInterface } from "@churchapps/helpers";
@@ -41,15 +41,12 @@ export class CheckinHelper {
   }
 
   // GET /visits/checkin returns the person's latest visit for the service with its id removed, and that
-  // visit may be from an earlier week, so "checked in" means the visit is dated today. The Api stamps
-  // visitDate with midnight of its own day (UTC in production), so today's visit is the one that began
-  // less than 24 hours ago; that holds whatever time zone the kiosk or the Api runs in.
+  // visit may be from an earlier week, so "checked in" means the visit is dated today. visitDate is the
+  // church's calendar day sent as midnight UTC, so its first ten characters are compared with this device's day.
   public static isVisitToday(visit: VisitInterface | null | undefined, now = new Date()): boolean {
     if (!visit?.visitDate) return false;
-    const date = new Date(visit.visitDate);
-    if (isNaN(date.getTime())) return false;
-    const elapsed = now.getTime() - date.getTime();
-    return elapsed >= 0 && elapsed < 24 * 60 * 60 * 1000;
+    const day = typeof visit.visitDate === "string" ? (visit.visitDate as string).slice(0, 10) : DateHelper.formatHtml5Date(visit.visitDate);
+    return day === DateHelper.formatHtml5Date(now);
   }
 
   public static getVisitByPersonId(visits: VisitInterface[], personId: string): VisitInterface | null {

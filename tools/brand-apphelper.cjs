@@ -21,3 +21,9 @@ require("./connect-giving-form.cjs");
 
 // Flock & Fund: apphelper's website pieces must keep our own server addresses.
 require("./own-servers-apphelper.cjs");
+
+// Flock & Fund: a recurring gift with a chosen start date must begin on that day, not the evening before.
+require("./recurring-start-date.cjs").patch();
+
+// Flock & Fund: older repeating events include the evening of their last day in the shared month calendars.
+require("./series-end-day.cjs").patch();

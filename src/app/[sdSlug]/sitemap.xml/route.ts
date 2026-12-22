@@ -3,6 +3,7 @@ import { ApiHelper } from "@churchapps/apphelper";
 import { EnvironmentHelper } from "@/helpers";
 import { loadPublicSiteHidden } from "@/helpers/publicSiteServer";
 import { pageTreePath } from "@/helpers/pageTreePath";
+import { churchZone } from "@/helpers/churchZone";
 import { buildOccurrences, eventPageId } from "@/helpers/EventOccurrences";
 import { collectCuratedCalendarIds } from "@/components/seo/pageElements";
 import { EventHelper } from "@churchapps/helpers";
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ sdS
         const events = calendars.flatMap((c) => (Array.isArray(c) ? c as EventInterface[] : []));
         await EventHelper.ensureInitialized();
         const now = new Date();
-        const occurrences = buildOccurrences(events, now, new Date(now.getTime() + EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000), 1);
+        const occurrences = buildOccurrences(events, now, new Date(now.getTime() + EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000), 1, churchZone(church));
         occurrences.forEach((o) => { const id = eventPageId(o.event); if (id) urls.set("/events/" + encodeURIComponent(id), undefined); });
       }
 

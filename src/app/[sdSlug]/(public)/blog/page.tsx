@@ -11,7 +11,7 @@ import { publicOrigin } from "@/helpers/siteOrigin";
 import { ConfigurationInterface, fetchCached } from "@/helpers/ConfigHelper";
 import type { PostInterface } from "@/helpers/interfaces";
 import { MetaHelper } from "@/helpers/MetaHelper";
-import { DateHelper } from "@churchapps/helpers";
+import { churchZone, longDay } from "@/helpers/churchZone";
 
 type PageParams = Promise<{ sdSlug: string }>;
 type SearchParams = Promise<{ page?: string; category?: string; tag?: string }>;
@@ -19,12 +19,6 @@ type SearchParams = Promise<{ page?: string; category?: string; tag?: string }>;
 const PAGE_SIZE = 10;
 
 const getBaseUrl = (sdSlug: string) => publicOrigin(sdSlug);
-
-const formatDate = (value: string | undefined, region?: string) => {
-  if (!value) return "";
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString(DateHelper.normalizeLocale(region), { year: "numeric", month: "long", day: "numeric" });
-};
 
 const excerptOf = (post: PostInterface) => post.excerpt || (post.content || "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
 
@@ -77,6 +71,7 @@ export default async function BlogListPage({ params, searchParams }: { params: P
   const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
   const { config, posts, categories } = await loadData(sdSlug, page, category, tag);
   const region = (config.appearance as { region?: string })?.region;
+  const timeZone = churchZone(config.church);
 
   const activeFilter = category || tag;
 
@@ -138,7 +133,7 @@ export default async function BlogListPage({ params, searchParams }: { params: P
                       </Typography>
                       {(post.authorName || post.publishDate) && (
                         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-                          {[post.authorName ? Locale.label("blogPage.byAuthor").replace("{}", post.authorName) : "", formatDate(post.publishDate, region)].filter(Boolean).join(" · ")}
+                          {[post.authorName ? Locale.label("blogPage.byAuthor").replace("{}", post.authorName) : "", longDay(post.publishDate, region, timeZone)].filter(Boolean).join(" · ")}
                         </Typography>
                       )}
                       {excerptOf(post) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.6 }}>{excerptOf(post)}</Typography>}

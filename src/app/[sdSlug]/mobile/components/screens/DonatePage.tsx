@@ -38,6 +38,7 @@ import { GiveForm } from "../GiveForm";
 import { memberGivingYearLimit } from "../../helpers/givingYears";
 import { currentStatementYear, parseStartMonth, statementYearLabel, statementYearOf } from "../../helpers/statementPeriod";
 import { churchCurrency } from "../../helpers/churchCurrency";
+import { nextGiftDate } from "../../helpers/nextGift";
 import { LoadErrorAlert } from "../LoadErrorAlert";
 import { RowsSkeleton } from "../ScreenSkeleton";
 import { BackVerb, BigNumber, FilterPills, PageHead, Plate, PlateSection, QuietEmpty, Row, RowList, StatusBadge, TextLink, useSliceView } from "../kit";
@@ -313,18 +314,8 @@ function DonatePageInner({ config }: Props) {
   };
   // The next time a recurring gift is taken, counted on from the day it started.
   const nextGiftDay = (sub: SubscriptionRow): string | null => {
-    if (!sub.billing_cycle_anchor) return null;
-    const unit = sub.plan?.interval || "month";
-    const step = Math.max(1, sub.plan?.interval_count || 1);
-    const next = new Date(sub.billing_cycle_anchor * 1000);
-    const now = Date.now();
-    for (let i = 0; i < 2000 && next.getTime() <= now; i++) {
-      if (unit === "day") next.setDate(next.getDate() + step);
-      else if (unit === "week") next.setDate(next.getDate() + 7 * step);
-      else if (unit === "year") next.setFullYear(next.getFullYear() + step);
-      else next.setMonth(next.getMonth() + step);
-    }
-    return next.getTime() > now ? next.toLocaleDateString(undefined, { month: "long", day: "numeric" }) : null;
+    const next = nextGiftDate(sub);
+    return next ? next.toLocaleDateString(undefined, { month: "long", day: "numeric" }) : null;
   };
 
   if (!isAuthenticated) {

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ApiHelper, Locale } from "@churchapps/apphelper";
+import { ApiHelper, DateHelper, Locale } from "@churchapps/apphelper";
 import type { EventInterface, PersonInterface, RegistrationInterface } from "@churchapps/helpers";
 
 // Local casts — the Wave-1 helpers interfaces are not published yet.
@@ -134,11 +134,11 @@ const chargeNowPrice = (t: RegType): number => {
   return deposit > 0 && deposit < num(t.price) ? deposit : num(t.price);
 };
 
-const ageYears = (birthDate?: Date | string): number | null => {
+export const ageYears = (birthDate?: Date | string, now = new Date()): number | null => {
   if (!birthDate) return null;
-  const bd = new Date(birthDate);
+  // A birth date is a day sent as midnight UTC, which is the evening before in the US.
+  const bd = DateHelper.toDate(birthDate);
   if (isNaN(bd.getTime())) return null;
-  const now = new Date();
   let age = now.getFullYear() - bd.getFullYear();
   const m = now.getMonth() - bd.getMonth();
   if (m < 0 || (m === 0 && now.getDate() < bd.getDate())) age--;

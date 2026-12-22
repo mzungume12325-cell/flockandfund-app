@@ -4,6 +4,7 @@ import React from "react";
 import { Box, Button, FormControlLabel, Grid, MenuItem, Switch, TextField, Typography } from "@mui/material";
 import { ApiHelper, EventHelper, Locale } from "@churchapps/apphelper";
 import type { EventExceptionInterface, EventInterface } from "@churchapps/helpers";
+import { endsOnWholeDay, weeklyRuleFor } from "@/helpers/recurrenceRule";
 import { mobileTheme } from "../mobileTheme";
 import { Sheet, TextLink } from "../kit";
 import { RRuleEditor } from "@churchapps/apphelper/website";
@@ -387,16 +388,18 @@ export const CreateEventModal = ({ open, groupId, initialDateIso, event: eventPr
     }
   };
 
-  const handleToggleRecurring = (checked: boolean) => {
-    setRecurring(checked);
-    if (checked && !rRule) setRRule("FREQ=WEEKLY;INTERVAL=1");
-    if (!checked) setRRule("");
-  };
-
   const rruleStartDate = React.useMemo(() => {
     const d = new Date(start);
     return isNaN(d.getTime()) ? new Date() : d;
   }, [start]);
+
+  const handleRuleChange = React.useCallback((next: string) => setRRule(endsOnWholeDay(next)), []);
+
+  const handleToggleRecurring = (checked: boolean) => {
+    setRecurring(checked);
+    if (checked && !rRule) setRRule(weeklyRuleFor(rruleStartDate));
+    if (!checked) setRRule("");
+  };
 
   return (
     <>
@@ -496,7 +499,7 @@ export const CreateEventModal = ({ open, groupId, initialDateIso, event: eventPr
               <RRuleEditor
                 start={rruleStartDate}
                 rRule={rRule || ""}
-                onChange={(next: string) => setRRule(next)}
+                onChange={handleRuleChange}
               />
             </Grid>
           )}

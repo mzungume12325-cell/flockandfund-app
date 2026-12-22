@@ -3,8 +3,9 @@
 import React, { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Box } from "@mui/material";
-import { AnnouncementBanner, parseAnnouncementConfig } from "@churchapps/apphelper/website";
+import { AnnouncementBanner } from "@churchapps/apphelper/website";
 import type { LinkInterface } from "@churchapps/helpers";
+import { useAnnouncement } from "@/components/useAnnouncement";
 import { linkTypeToRoute } from "./mobileTheme";
 
 interface Props {
@@ -26,11 +27,11 @@ export const mobileAnnouncementHref = (linkUrl: string, navLinks: LinkInterface[
 // The website's Announcement Bar (B1 Admin > Site > Appearance), shown above Welcome on the app's Home screen.
 export const MobileAnnouncementBar = ({ raw, navLinks }: Props) => {
   const router = useRouter();
+  const parsed = useAnnouncement(raw);
   const config = useMemo(() => {
-    const parsed = parseAnnouncementConfig(raw ?? null);
     if (!parsed?.linkUrl) return parsed;
     return { ...parsed, linkUrl: mobileAnnouncementHref(parsed.linkUrl, navLinks) };
-  }, [raw, navLinks]);
+  }, [parsed, navLinks]);
 
   if (!config) return null;
 

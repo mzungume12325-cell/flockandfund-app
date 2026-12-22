@@ -1,5 +1,6 @@
 import { EventHelper, type EventInterface } from "@churchapps/helpers";
 import * as rrule from "rrule";
+import { wholeDayUntil } from "@/helpers/recurrenceRule";
 
 // Bundlers load rrule's ESM build; Node (the unit tests) loads its CJS build under `default`.
 const RRule: typeof rrule.RRule = rrule.RRule ?? (rrule as unknown as { default: typeof rrule }).default.RRule;
@@ -25,6 +26,7 @@ export class EventProcessor {
       const start = new Date(event.start!);
       const options = RRule.parseString(event.recurrenceRule!);
       options.dtstart = toFloatingUtc(start);
+      options.until = wholeDayUntil(options.until);
       const rule = new RRule(options);
       const dates = rule.between(toFloatingUtc(startDate), toFloatingUtc(endDate), true);
       return dates.map((d: Date) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), start.getHours(), start.getMinutes(), start.getSeconds()));

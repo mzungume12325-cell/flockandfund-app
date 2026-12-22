@@ -102,7 +102,7 @@ export const attendanceTitle = (record: MyAttendanceRecord, groups: GroupInterfa
 };
 
 export const attendanceSubtitle = (record: MyAttendanceRecord, groups: GroupInterface[]) => {
-  const date = record.visitDate ? DateHelper.prettyDate(new Date(record.visitDate)) : "";
+  const date = record.visitDate ? DateHelper.prettyDate(DateHelper.toDate(record.visitDate)) : "";
   const title = attendanceTitle(record, groups);
   const detail = [record.service?.name, record.serviceTime?.name].find((n) => n && n !== title);
   return [date, detail].filter(Boolean).join(" · ");

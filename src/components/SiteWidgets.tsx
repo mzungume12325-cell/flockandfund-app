@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AnnouncementBanner, Launcher, parseAnnouncementConfig, parseLauncherConfig } from "@churchapps/apphelper/website";
+import { AnnouncementBanner, Launcher, parseLauncherConfig } from "@churchapps/apphelper/website";
+import { useAnnouncement } from "./useAnnouncement";
 
 type Props = {
   announcementRaw?: string | null;
@@ -12,7 +13,8 @@ const HEIGHT_VAR = "--announcement-bar-height";
 const setBarHeight = (px: number) => document.documentElement.style.setProperty(HEIGHT_VAR, px + "px");
 
 export function SiteWidgets({ announcementRaw, launcherRaw }: Props) {
-  const announcement = parseAnnouncementConfig(announcementRaw ?? null);
+  const announcement = useAnnouncement(announcementRaw);
+  const showing = !!announcement;
   const launcher = parseLauncherConfig(launcherRaw ?? null);
   const bannerWrapper = useRef<HTMLDivElement>(null);
 
@@ -23,7 +25,7 @@ export function SiteWidgets({ announcementRaw, launcherRaw }: Props) {
     const observer = new ResizeObserver(() => setBarHeight(bar.isConnected ? bar.getBoundingClientRect().height : 0));
     observer.observe(bar);
     return () => { observer.disconnect(); document.documentElement.style.removeProperty(HEIGHT_VAR); };
-  }, [announcementRaw]);
+  }, [announcementRaw, showing]);
 
   return (
     <>

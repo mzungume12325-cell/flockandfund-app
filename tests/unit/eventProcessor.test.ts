@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EventProcessor } from "../../src/app/[sdSlug]/mobile/helpers/eventProcessor.ts";
+import "../setup/unitModules.mjs";
+
+const { EventProcessor } = await import("../../src/app/[sdSlug]/mobile/helpers/eventProcessor.ts");
 
 const december = new Date(2026, 11, 1);
 const starts = (events: { start?: Date | string }[]) => events.map((e) => new Date(e.start!).getTime());

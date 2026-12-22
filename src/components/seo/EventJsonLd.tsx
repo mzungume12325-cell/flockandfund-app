@@ -1,7 +1,8 @@
 import React from "react";
 import { EventHelper } from "@churchapps/helpers";
 import type { EventInterface, ChurchInterface } from "@churchapps/helpers";
-import { buildOccurrences, type Occurrence } from "@/helpers/EventOccurrences";
+import { churchZone } from "@/helpers/churchZone";
+import { buildOccurrences, nextOccurrence, type Occurrence } from "@/helpers/EventOccurrences";
 import { fetchCached, type ConfigurationInterface } from "@/helpers/ConfigHelper";
 import type { PageInterface } from "@/helpers/interfaces";
 import { collectCuratedCalendarIds } from "./pageElements";
@@ -52,7 +53,10 @@ export async function EventJsonLd({ config, pageData, sdSlug }: Props) {
     await EventHelper.ensureInitialized();
     const now = new Date();
     const windowEnd = new Date(now.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000);
-    const occurrences = buildOccurrences(Array.from(eventMap.values()), now, windowEnd);
+    // The server's clock is UTC: with no church time zone a repeating event would be published on the wrong day, so it is left out.
+    const timeZone = churchZone(church);
+    const events = Array.from(eventMap.values()).filter((e) => timeZone || !e.recurrenceRule);
+    const occurrences = buildOccurrences(events, now, windowEnd, undefined, timeZone);
     if (occurrences.length === 0) return null;
 
     occurrences.sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -69,12 +73,11 @@ export async function EventJsonLd({ config, pageData, sdSlug }: Props) {
 export async function EventPageJsonLd({ church, event }: { church: ChurchInterface; event: EventInterface & { photoUrl?: string } }) {
   try {
     if (!church?.id || !event?.start) return null;
+    const timeZone = churchZone(church);
+    if (event.recurrenceRule && !timeZone) return null;
     await EventHelper.ensureInitialized();
-    const now = new Date();
-    const windowEnd = new Date(now);
-    windowEnd.setFullYear(windowEnd.getFullYear() + 1);
     const start = new Date(event.start);
-    const occurrence = buildOccurrences([event], now, windowEnd, 1)[0]
+    const occurrence = nextOccurrence(event, timeZone)
       || { event, start, end: event.end ? new Date(event.end) : start };
     if (isNaN(occurrence.start.getTime())) return null;
     const data = eventData(occurrence, church, churchPlace(church));
