@@ -22,6 +22,10 @@ const FALLBACK: DailyVerse[] = [
 
 let catalog: CatalogVerse[] | null = null;
 
+// A few translations number some verses differently and print the other number in brackets first, e.g. Micah 5:2
+// reads "(5:1) As for you, Bethlehem...". Members should see only the verse.
+export const cleanVerseText = (text: string): string => text.replace(/^\s*\(\d+:\d+\)\s*/, "");
+
 export const getDayOfYear = (date: Date = new Date()): number =>
   Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
 
@@ -39,6 +43,6 @@ export const loadDailyVerse = async (date: Date = new Date()): Promise<DailyVers
     }
   }
   const match = catalog?.find((v) => v.day === day);
-  if (match) return { text: match.text, reference: match.reference };
+  if (match) return { text: cleanVerseText(match.text), reference: match.reference };
   return FALLBACK[day % FALLBACK.length];
 };
