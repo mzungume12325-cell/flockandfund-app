@@ -10,6 +10,8 @@ import { EventHelper } from "@churchapps/helpers";
 import type { EventInterface } from "@churchapps/helpers";
 import type { PageInterface } from "@/helpers/interfaces";
 import { SITE_DOMAIN } from "@/helpers/siteDomain";
+import { canonicalPath } from "@/helpers/canonicalLink";
+import { isNoindexHost } from "@/helpers/noindexHost";
 
 interface SitemapPage { url?: string; title?: string; }
 interface SitemapPost { slug?: string; publishDate?: string; }
@@ -22,8 +24,11 @@ const MAX_TREE_PAGES = 50;
 
 const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
+const getHost = (request: NextRequest, sdSlug: string) =>
+  request.headers.get("x-public-host") || request.headers.get("x-forwarded-host") || request.headers.get("host") || sdSlug + "." + SITE_DOMAIN;
+
 const getBaseUrl = (request: NextRequest, sdSlug: string) => {
-  const host = request.headers.get("x-public-host") || request.headers.get("x-forwarded-host") || request.headers.get("host") || sdSlug + "." + SITE_DOMAIN;
+  const host = getHost(request, sdSlug);
   const proto = request.headers.get("x-forwarded-proto") || "https";
   return proto + "://" + host;
 };
@@ -32,7 +37,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ sdS
   const { sdSlug } = await context.params;
   EnvironmentHelper.init();
   const base = getBaseUrl(request, sdSlug);
-  if (await loadPublicSiteHidden(sdSlug)) {
+  if (isNoindexHost(getHost(request, sdSlug)) || await loadPublicSiteHidden(sdSlug)) {
     return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n</urlset>", { headers: { "Content-Type": "application/xml", "X-Robots-Tag": "noindex, nofollow" } });
   }
   // path -> lastmod (YYYY-MM-DD) when we know when it last changed
@@ -52,16 +57,20 @@ export async function GET(request: NextRequest, context: { params: Promise<{ sdS
     const doingApi = ApiHelper.getConfig("DoingApi")?.url;
     const churchResponse = await fetch(membershipApi + "/churches/lookup/?subDomain=" + sdSlug, { next: { revalidate: 3600, tags: [sdSlug] } } as RequestInit);
     const church = churchResponse.ok ? await churchResponse.json() : null;
+    // The lookup answers {} for a name no church has. A lookup that failed is not that answer.
+    if (church && !church.id) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex" } });
     if (church?.id) {
       const siteId = church?.siteId || "";
       // Endpoint added alongside this route; older API deploys 404 and we fall back to the home page.
       const pagesResponse = await fetch(contentApi + "/pages/public/" + church.id + (siteId ? "?siteId=" + siteId : ""), { next: { revalidate: 3600, tags: [sdSlug] } } as RequestInit);
       let pages: SitemapPage[] = [];
+      let hasHome = true;
       if (pagesResponse.ok) {
         pages = await pagesResponse.json();
         // Without a home page "/" redirects to /mobile (see (public)/page.tsx), which robots.txt disallows.
-        if (!pages.some((p) => p.url === "/")) urls.delete("/");
-        pages.forEach((p) => { if (p.url?.startsWith("/")) urls.set(p.url, undefined); });
+        hasHome = pages.some((p) => p.url === "/");
+        if (!hasHome) urls.delete("/");
+        pages.forEach((p) => { if (p.url?.startsWith("/")) urls.set(canonicalPath(p.url), undefined); });
       }
       if (!siteId) {
         const postsResponse = await fetch(contentApi + "/posts/public/" + church.id + "?pageSize=50", { next: { revalidate: 3600, tags: [sdSlug] } } as RequestInit);
@@ -98,7 +107,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ sdS
           .filter((s) => s.id)
           .sort((a, b) => new Date(b.publishDate || 0).getTime() - new Date(a.publishDate || 0).getTime())
           .slice(0, 50);
-        if (recent.length > 0) addBuiltIn("/sermons", toDate(recent[0].publishDate));
+        // Without a home page the built-in list is noindex (see [pageSlug]/page.tsx).
+        if (recent.length > 0 && hasHome) addBuiltIn("/sermons", toDate(recent[0].publishDate));
         recent.forEach((s) => urls.set("/sermons/" + s.id, toDate(s.publishDate)));
       }
 

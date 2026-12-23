@@ -2103,6 +2103,21 @@
     "yourInformation": "Uw gegevens",
     "yourType": "Jouw type aanmelding"
   },
+  "seo": {
+    "blog": "Nieuws en artikelen van {church}.",
+    "comingUp": "Binnenkort",
+    "donate": "Zo geeft u aan {church}.",
+    "event": "{event} bij {church}.",
+    "forms": "Een formulier van {church}.",
+    "groups": "Vind een groep bij {church}.",
+    "home": "De website van {church}.",
+    "page": "{page}, van de website van {church}.",
+    "recentSermons": "Recente preken",
+    "register": "Meld u aan voor {event} bij {church}.",
+    "sermon": "{sermon}, een preek van {church}.",
+    "sermons": "Bekijk of beluister preken van {church}.",
+    "stream": "Bekijk {church} online."
+  },
   "serving": {
     "allSlotsFilled": "Alle {} plekken bezet",
     "full": "Vol",

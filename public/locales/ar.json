@@ -2103,6 +2103,21 @@
     "yourInformation": "معلوماتك",
     "yourType": "نوع تسجيلك"
   },
+  "seo": {
+    "blog": "أخبار ومقالات من {church}.",
+    "comingUp": "قريبًا",
+    "donate": "كيفية التبرع إلى {church}.",
+    "event": "{event} في {church}.",
+    "forms": "نموذج من {church}.",
+    "groups": "ابحث عن مجموعة في {church}.",
+    "home": "الموقع الإلكتروني: {church}.",
+    "page": "{page}، من الموقع الإلكتروني: {church}.",
+    "recentSermons": "أحدث العظات",
+    "register": "سجّل في {event} في {church}.",
+    "sermon": "{sermon}، عظة من {church}.",
+    "sermons": "شاهد أو استمع إلى عظات من {church}.",
+    "stream": "شاهد {church} عبر الإنترنت."
+  },
   "serving": {
     "allSlotsFilled": "تم شغل جميع الأماكن البالغ عددها {}",
     "full": "مكتمل",

@@ -5,6 +5,7 @@ import { ConfigHelper, EnvironmentHelper } from "@/helpers";
 
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { MetaHelper } from "@/helpers/MetaHelper";
+import { fill, pageTitle } from "@/helpers/pageText";
 import { Locale } from "@churchapps/apphelper";
 import { Container } from "@mui/material";
 import { Metadata } from "next";
@@ -25,9 +26,12 @@ const getTitleCase = (words: string) => words
 const getDisplayLabel = (label: string) => getTitleCase(label.replace(/-/g, " "));
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
+  await EnvironmentHelper.initServerSide();
   const { sdSlug, label } = await params;
   const props = await loadSharedData(sdSlug);
-  return MetaHelper.getMetaData(getDisplayLabel(label) + " " + Locale.label("groupsPage.groupsHeading") + " - " + props.config.church.name, "", undefined, props.config.appearance);
+  const church = props.config.church.name;
+  const page = getDisplayLabel(label) + " " + Locale.label("groupsPage.groupsHeading");
+  return MetaHelper.getMetaData(pageTitle(page, church), fill(Locale.label("seo.page"), { page, church }), undefined, props.config.appearance);
 }
 
 const loadData = async (sdSlug:string) => {

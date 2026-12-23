@@ -2103,6 +2103,21 @@
     "yourInformation": "Sinun tietosi",
     "yourType": "Ilmoittautumistyyppisi"
   },
+  "seo": {
+    "blog": "Uutisia ja artikkeleita: {church}.",
+    "comingUp": "Tulossa",
+    "donate": "Näin lahjoitat: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Lomake: {church}.",
+    "groups": "Etsi ryhmä: {church}.",
+    "home": "Verkkosivusto: {church}.",
+    "page": "{page}, verkkosivustolta {church}.",
+    "recentSermons": "Uusimmat saarnat",
+    "register": "Ilmoittaudu: {event}, {church}.",
+    "sermon": "{sermon}, saarna, {church}.",
+    "sermons": "Katso tai kuuntele saarnoja: {church}.",
+    "stream": "Katso verkossa: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Kaikki {} paikkaa täytetty",
     "full": "Täynnä",

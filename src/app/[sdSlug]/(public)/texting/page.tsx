@@ -35,7 +35,8 @@ async function load(sdSlug: string) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { sdSlug } = await params;
   const { church } = await load(sdSlug);
-  return { title: `Texting at ${church.name}`, description: `How ${church.name} uses text messages, and how to join, stop or get help.` };
+  // Nearly the same page at every church. Carriers open it by its address; it only stays out of search results.
+  return { robots: { index: false, follow: true }, title: `Texting at ${church.name}`, description: `How ${church.name} uses text messages, and how to join, stop or get help.` };
 }
 
 const ink = "#1c1b19";

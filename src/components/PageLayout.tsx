@@ -4,6 +4,8 @@ import { Embedded } from "./layouts/Embedded";
 import { StyleHelper } from "@churchapps/apphelper/website";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { SectionInterface } from "@/helpers/interfaces";
+import { PageListsProvider } from "./PageLists";
+import type { PageLists } from "@/helpers/pageLists";
 import { b1ImageOptimizer } from "@/helpers/imageOptimizer";
 
 interface PageData {
@@ -17,6 +19,8 @@ type Props = {
   metaDescription?: string;
   ogDescription?: string;
   config: ConfigurationInterface;
+  // Links to the sermons and events that the page's elements load in the browser.
+  lists?: PageLists;
 };
 
 //add helmet here
@@ -43,7 +47,7 @@ export function PageLayout(props: Props) {
     {isImageBg && <link rel="preload" as="image" href={b1ImageOptimizer.backgroundSrc(firstBg)} fetchPriority="high" />}
     {fontUrls.map((url) => <link key={url} rel="stylesheet" href={url} precedence="default" />)}
     <style>{css}</style>
-    {result}
+    <PageListsProvider lists={props.lists}>{result}</PageListsProvider>
   </>;
 
 }

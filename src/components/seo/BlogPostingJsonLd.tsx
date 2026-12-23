@@ -19,7 +19,8 @@ export function BlogPostingJsonLd({ config, post, url }: Props) {
 
   if (post.authorName) data.author = { "@type": "Person", name: post.authorName };
   if (post.excerpt) data.description = post.excerpt;
-  if (post.photoUrl) data.image = post.photoUrl;
+  // A picture saved as "/images/…" becomes a full address; one that can't be read is left out.
+  if (post.photoUrl && URL.canParse(post.photoUrl, url)) data.image = new URL(post.photoUrl, url).href;
   if (post.category) data.articleSection = post.category;
   if (post.tags) data.keywords = post.tags;
   if (post.publishDate) {

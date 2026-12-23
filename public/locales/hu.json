@@ -2103,6 +2103,21 @@
     "yourInformation": "A te adataid",
     "yourType": "Regisztrációs típusod"
   },
+  "seo": {
+    "blog": "Hírek és cikkek: {church}.",
+    "comingUp": "Hamarosan",
+    "donate": "Így adakozhat: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Űrlap: {church}.",
+    "groups": "Találjon csoportot: {church}.",
+    "home": "Weboldal: {church}.",
+    "page": "{page}, a következő weboldalról: {church}.",
+    "recentSermons": "Legutóbbi prédikációk",
+    "register": "Jelentkezzen: {event}, {church}.",
+    "sermon": "{sermon}, prédikáció, {church}.",
+    "sermons": "Nézze vagy hallgassa a prédikációkat: {church}.",
+    "stream": "Nézze online: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Mind a(z) {} hely betelt",
     "full": "Megtelt",

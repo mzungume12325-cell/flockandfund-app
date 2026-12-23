@@ -1,6 +1,6 @@
 import type { ElementInterface, SectionInterface } from "@/helpers/interfaces";
 
-const getAnswers = (el: ElementInterface): Record<string, unknown> => {
+export const getAnswers = (el: ElementInterface): Record<string, unknown> => {
   if (el.answers) return el.answers as Record<string, unknown>;
   if (el.answersJSON) {
     try { return JSON.parse(el.answersJSON) || {}; } catch { return {}; }
@@ -16,7 +16,7 @@ const walkElements = (elements: ElementInterface[] | undefined, visit: (el: Elem
   }
 };
 
-const walkSections = (sections: SectionInterface[] | undefined, visit: (el: ElementInterface) => void) => {
+export const walkSections = (sections: SectionInterface[] | undefined, visit: (el: ElementInterface) => void) => {
   if (!sections) return;
   for (const section of sections) {
     walkElements(section.elements, visit);

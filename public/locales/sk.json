@@ -2103,6 +2103,21 @@
     "yourInformation": "Vaše informácie",
     "yourType": "Váš typ prihlášky"
   },
+  "seo": {
+    "blog": "Novinky a články: {church}.",
+    "comingUp": "Pripravujeme",
+    "donate": "Ako prispieť: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Formulár: {church}.",
+    "groups": "Nájdite si skupinu: {church}.",
+    "home": "Webová stránka: {church}.",
+    "page": "{page}, z webovej stránky: {church}.",
+    "recentSermons": "Najnovšie kázne",
+    "register": "Prihláste sa: {event}, {church}.",
+    "sermon": "{sermon}, kázeň, {church}.",
+    "sermons": "Sledujte alebo počúvajte kázne: {church}.",
+    "stream": "Sledujte online: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Všetkých {} miest je obsadených",
     "full": "Plné",

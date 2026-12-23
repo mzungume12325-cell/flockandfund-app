@@ -2103,6 +2103,21 @@
     "yourInformation": "Dine oplysninger",
     "yourType": "Din tilmeldingstype"
   },
+  "seo": {
+    "blog": "Nyheder og artikler fra {church}.",
+    "comingUp": "Kommende",
+    "donate": "Sådan giver du til {church}.",
+    "event": "{event} hos {church}.",
+    "forms": "En formular fra {church}.",
+    "groups": "Find en gruppe hos {church}.",
+    "home": "Hjemmesiden for {church}.",
+    "page": "{page}, fra hjemmesiden for {church}.",
+    "recentSermons": "Seneste prædikener",
+    "register": "Tilmeld dig {event} hos {church}.",
+    "sermon": "{sermon}, en prædiken fra {church}.",
+    "sermons": "Se eller lyt til prædikener fra {church}.",
+    "stream": "Se {church} online."
+  },
   "serving": {
     "allSlotsFilled": "Alle {} pladser besat",
     "full": "Fuld",

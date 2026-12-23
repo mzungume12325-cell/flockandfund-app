@@ -2103,6 +2103,21 @@
     "yourInformation": "Informasi Anda",
     "yourType": "Jenis pendaftaran Anda"
   },
+  "seo": {
+    "blog": "Berita dan artikel dari {church}.",
+    "comingUp": "Segera hadir",
+    "donate": "Cara memberi kepada {church}.",
+    "event": "{event} di {church}.",
+    "forms": "Formulir dari {church}.",
+    "groups": "Cari grup di {church}.",
+    "home": "Situs web {church}.",
+    "page": "{page}, dari situs web {church}.",
+    "recentSermons": "Khotbah terbaru",
+    "register": "Daftar untuk {event} di {church}.",
+    "sermon": "{sermon}, khotbah dari {church}.",
+    "sermons": "Tonton atau dengarkan khotbah dari {church}.",
+    "stream": "Tonton {church} secara online."
+  },
   "serving": {
     "allSlotsFilled": "Semua {} slot terisi",
     "full": "Penuh",

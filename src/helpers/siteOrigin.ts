@@ -22,3 +22,13 @@ export const publicOrigin = (sdSlug: string) => {
   if (s === "staging") return "https://" + sdSlug + ".staging.b1.church";
   return "http://" + sdSlug + ".localtest.me:" + (process.env.PORT || "3301");
 };
+
+/** A saved picture as a full web address: a bare "/images/…" path means nothing outside the church's own site. */
+export const absoluteUrl = (url: string | null | undefined, sdSlug: string): string | undefined => {
+  const value = url?.trim();
+  if (!value) return undefined;
+  try {
+    const full = new URL(value, publicOrigin(sdSlug) + "/");
+    return full.protocol === "http:" || full.protocol === "https:" ? full.href : undefined;
+  } catch { return undefined; }
+};

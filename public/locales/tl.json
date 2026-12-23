@@ -2103,6 +2103,21 @@
     "yourInformation": "Iyong Impormasyon",
     "yourType": "Ang uri ng iyong registration"
   },
+  "seo": {
+    "blog": "Mga balita at artikulo mula sa {church}.",
+    "comingUp": "Mga paparating",
+    "donate": "Paano magbigay sa {church}.",
+    "event": "{event} sa {church}.",
+    "forms": "Isang form mula sa {church}.",
+    "groups": "Maghanap ng grupo sa {church}.",
+    "home": "Ang website ng {church}.",
+    "page": "{page}, mula sa website ng {church}.",
+    "recentSermons": "Mga kamakailang sermon",
+    "register": "Mag-sign up para sa {event} sa {church}.",
+    "sermon": "{sermon}, isang sermon mula sa {church}.",
+    "sermons": "Panoorin o pakinggan ang mga sermon mula sa {church}.",
+    "stream": "Panoorin ang {church} online."
+  },
   "serving": {
     "allSlotsFilled": "Lahat ng {} slots ay puno na",
     "full": "Puno",

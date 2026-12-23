@@ -2103,6 +2103,21 @@
     "yourInformation": "Ваша інформація",
     "yourType": "Ваш тип реєстрації"
   },
+  "seo": {
+    "blog": "Новини та статті: {church}.",
+    "comingUp": "Незабаром",
+    "donate": "Як зробити пожертву: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Форма: {church}.",
+    "groups": "Знайдіть групу: {church}.",
+    "home": "Сайт: {church}.",
+    "page": "{page}, із сайту: {church}.",
+    "recentSermons": "Останні проповіді",
+    "register": "Запишіться: {event}, {church}.",
+    "sermon": "{sermon}, проповідь, {church}.",
+    "sermons": "Дивіться або слухайте проповіді: {church}.",
+    "stream": "Дивіться онлайн: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Усі {} місць заповнено",
     "full": "Заповнено",

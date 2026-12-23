@@ -2103,6 +2103,21 @@
     "yourInformation": "귀하의 정보",
     "yourType": "나의 신청 유형"
   },
+  "seo": {
+    "blog": "{church}의 소식과 글입니다.",
+    "comingUp": "다가오는 일정",
+    "donate": "{church}에 헌금하는 방법입니다.",
+    "event": "{church}의 {event}.",
+    "forms": "{church}의 양식입니다.",
+    "groups": "{church}에서 그룹을 찾아보세요.",
+    "home": "{church}의 웹사이트입니다.",
+    "page": "{page}, {church} 웹사이트.",
+    "recentSermons": "최근 설교",
+    "register": "{church}의 {event}에 신청하세요.",
+    "sermon": "{sermon}, {church}의 설교입니다.",
+    "sermons": "{church}의 설교를 보거나 들어보세요.",
+    "stream": "{church}를 온라인으로 시청하세요."
+  },
   "serving": {
     "allSlotsFilled": "모든 {} 자리가 찼습니다",
     "full": "마감",

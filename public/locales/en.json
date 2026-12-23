@@ -2102,6 +2102,21 @@
     "yourInformation": "Your Information",
     "yourType": "Your registration type"
   },
+  "seo": {
+    "blog": "News and articles from {church}.",
+    "comingUp": "Coming up",
+    "donate": "How to give to {church}.",
+    "event": "{event} at {church}.",
+    "forms": "A form from {church}.",
+    "groups": "Find a group at {church}.",
+    "home": "The website of {church}.",
+    "page": "{page}, from the website of {church}.",
+    "recentSermons": "Recent sermons",
+    "register": "Sign up for {event} at {church}.",
+    "sermon": "{sermon}, a sermon from {church}.",
+    "sermons": "Watch or listen to sermons from {church}.",
+    "stream": "Watch {church} online."
+  },
   "serving": {
     "allSlotsFilled": "All {} slots filled",
     "full": "Full",

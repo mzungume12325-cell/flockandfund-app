@@ -2103,6 +2103,21 @@
     "yourInformation": "Ваше информације",
     "yourType": "Ваша врста регистрације"
   },
+  "seo": {
+    "blog": "Вести и чланци: {church}.",
+    "comingUp": "Ускоро",
+    "donate": "Како приложити: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Образац: {church}.",
+    "groups": "Пронађите групу: {church}.",
+    "home": "Веб-сајт: {church}.",
+    "page": "{page}, са веб-сајта: {church}.",
+    "recentSermons": "Најновије проповеди",
+    "register": "Пријавите се: {event}, {church}.",
+    "sermon": "{sermon}, проповед, {church}.",
+    "sermons": "Гледајте или слушајте проповеди: {church}.",
+    "stream": "Гледајте онлајн: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Сва {} места су попуњена",
     "full": "Попуњено",

@@ -2103,6 +2103,21 @@
     "yourInformation": "Jūsų informacija",
     "yourType": "Jūsų registracijos tipas"
   },
+  "seo": {
+    "blog": "Naujienos ir straipsniai: {church}.",
+    "comingUp": "Netrukus",
+    "donate": "Kaip paaukoti: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Forma: {church}.",
+    "groups": "Raskite grupę: {church}.",
+    "home": "Svetainė: {church}.",
+    "page": "{page}, iš svetainės: {church}.",
+    "recentSermons": "Naujausi pamokslai",
+    "register": "Registruokitės: {event}, {church}.",
+    "sermon": "{sermon}, pamokslas, {church}.",
+    "sermons": "Žiūrėkite arba klausykite pamokslų: {church}.",
+    "stream": "Žiūrėkite internetu: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Visos {} vietos užimtos",
     "full": "Užimta",

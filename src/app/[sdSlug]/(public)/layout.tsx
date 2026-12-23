@@ -16,7 +16,12 @@ import { DateHelper } from "@churchapps/helpers";
 import { EnvironmentHelper } from "@/helpers/EnvironmentHelper";
 import { fetchCached } from "@/helpers/ConfigHelper";
 import { isNoindexStage } from "@/helpers/noindexHost";
+import { addEnglishFallbacks } from "@/helpers/englishFallbacks";
+import { publicOrigin } from "@/helpers/siteOrigin";
 import type { Metadata } from "next";
+
+// Titles and descriptions are written on the server: a word missing from the loaded language file must not show as its raw key.
+addEnglishFallbacks();
 
 type LayoutParams = Promise<{ sdSlug: string }>;
 
@@ -24,9 +29,13 @@ export const revalidate = 300;
 
 export const viewport = { themeColor: "#ffffff" };
 
-export async function generateMetadata(): Promise<Metadata> {
-  if (isNoindexStage()) return { robots: { index: false, follow: false } };
-  return {};
+export async function generateMetadata({ params }: { params: LayoutParams }): Promise<Metadata> {
+  const { sdSlug } = await params;
+  // Pictures saved as "/images/…" get the church's own address in shared links instead of localhost.
+  const base = publicOrigin(sdSlug);
+  const metadata: Metadata = URL.canParse(base) ? { metadataBase: new URL(base) } : {};
+  if (isNoindexStage()) metadata.robots = { index: false, follow: false };
+  return metadata;
 }
 
 async function loadSiteSettings(sdSlug: string, churchId?: string): Promise<{ announcementRaw?: string; launcherRaw?: string; ga4MeasurementId?: string }> {

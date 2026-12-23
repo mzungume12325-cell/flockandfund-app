@@ -2103,6 +2103,21 @@
     "yourInformation": "あなたの情報",
     "yourType": "あなたの登録タイプ"
   },
+  "seo": {
+    "blog": "{church}のニュースと記事。",
+    "comingUp": "今後の予定",
+    "donate": "{church}への献金方法。",
+    "event": "{church}の{event}。",
+    "forms": "{church}のフォーム。",
+    "groups": "{church}でグループを探す。",
+    "home": "{church}のウェブサイト。",
+    "page": "{page}、{church}のウェブサイトより。",
+    "recentSermons": "最近の説教",
+    "register": "{church}の{event}に申し込む。",
+    "sermon": "{sermon}、{church}の説教。",
+    "sermons": "{church}の説教を視聴する。",
+    "stream": "{church}をオンラインで視聴する。"
+  },
   "serving": {
     "allSlotsFilled": "すべての {} 枠が埋まりました",
     "full": "満員",

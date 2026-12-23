@@ -2103,6 +2103,21 @@
     "yourInformation": "Bilgileriniz",
     "yourType": "Kayıt türünüz"
   },
+  "seo": {
+    "blog": "{church} haberleri ve yazıları.",
+    "comingUp": "Yaklaşanlar",
+    "donate": "{church} için nasıl bağış yapılır.",
+    "event": "{event}, {church}.",
+    "forms": "{church} formu.",
+    "groups": "{church} bünyesinde bir grup bulun.",
+    "home": "{church} web sitesi.",
+    "page": "{page}, {church} web sitesinden.",
+    "recentSermons": "Son vaazlar",
+    "register": "{event} için kaydolun, {church}.",
+    "sermon": "{sermon}, {church} vaazı.",
+    "sermons": "{church} vaazlarını izleyin veya dinleyin.",
+    "stream": "{church} yayınlarını çevrimiçi izleyin."
+  },
   "serving": {
     "allSlotsFilled": "Tüm {} yer doldu",
     "full": "Dolu",

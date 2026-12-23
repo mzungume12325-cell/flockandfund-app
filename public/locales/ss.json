@@ -2103,6 +2103,21 @@
     "yourInformation": "Imininingwane Yakho",
     "yourType": "Luhlobo lwakho lwekubhalisa"
   },
+  "seo": {
+    "blog": "Tindzaba netihloko letivela ku-{church}.",
+    "comingUp": "Lokutako",
+    "donate": "Unganikela njani ku-{church}.",
+    "event": "{event} e-{church}.",
+    "forms": "Lifomu lelivela ku-{church}.",
+    "groups": "Tfola licembu e-{church}.",
+    "home": "Iwebhusayithi ye-{church}.",
+    "page": "{page}, kusuka kuwebhusayithi ye-{church}.",
+    "recentSermons": "Tintshumayelo takamuva",
+    "register": "Bhalisela {event} e-{church}.",
+    "sermon": "{sermon}, intshumayelo levela ku-{church}.",
+    "sermons": "Buka nobe ulalele tintshumayelo te-{church}.",
+    "stream": "Buka {church} ku-inthanethi."
+  },
   "serving": {
     "allSlotsFilled": "Tonkhe tikhala {} tigcwele",
     "full": "Kugcwele",

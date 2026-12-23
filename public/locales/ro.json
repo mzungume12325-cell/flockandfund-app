@@ -2103,6 +2103,21 @@
     "yourInformation": "Datele dumneavoastră",
     "yourType": "Tipul dumneavoastră de înscriere"
   },
+  "seo": {
+    "blog": "Știri și articole de la {church}.",
+    "comingUp": "În curând",
+    "donate": "Cum să donați către {church}.",
+    "event": "{event} la {church}.",
+    "forms": "Un formular de la {church}.",
+    "groups": "Găsiți un grup la {church}.",
+    "home": "Site-ul web al {church}.",
+    "page": "{page}, de pe site-ul web al {church}.",
+    "recentSermons": "Predici recente",
+    "register": "Înscrieți-vă la {event}, {church}.",
+    "sermon": "{sermon}, o predică de la {church}.",
+    "sermons": "Vizionați sau ascultați predici de la {church}.",
+    "stream": "Urmăriți {church} online."
+  },
   "serving": {
     "allSlotsFilled": "Toate cele {} locuri sunt ocupate",
     "full": "Complet",

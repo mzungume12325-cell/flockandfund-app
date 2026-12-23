@@ -1,12 +1,13 @@
 import React, { cache } from "react";
 import { PageLayout, Theme } from "@/components";
 import { ChurchJsonLd } from "@/components/seo/ChurchJsonLd";
-import { EventJsonLd } from "@/components/seo/EventJsonLd";
 import { SermonVideoJsonLd } from "@/components/seo/SermonVideoJsonLd";
 import { Locale } from "@churchapps/apphelper";
 import { ConfigHelper, EnvironmentHelper, PageInterface } from "@/helpers";
-import { ConfigurationInterface, fetchCachedOrNull } from "@/helpers/ConfigHelper";
-import { MetaHelper } from "@/helpers/MetaHelper";
+import { ConfigurationInterface, fetchCached, fetchCachedOrNull } from "@/helpers/ConfigHelper";
+import { MetaHelper, NOINDEX } from "@/helpers/MetaHelper";
+import { fill, firstParagraph, pageTitle, pickDescription } from "@/helpers/pageText";
+import { loadPageLists, recentSermonLinks } from "@/helpers/pageLists";
 import { Metadata } from "next";
 import "@/styles/vendor/animations.css";
 import { Animate } from "@churchapps/apphelper/website";
@@ -23,6 +24,9 @@ import { pageTreePath } from "@/helpers/pageTreePath";
 
 const VIRTUAL_PAGE_SLUGS = ["votd", "bible", "donate", "stream", "sermons"];
 
+// The same words on every church's site, so search has nothing of this church to find there.
+const GENERIC_PAGE_SLUGS = ["votd", "bible"];
+
 type PageParams = Promise<{ sdSlug: string; pageSlug: string; }>
 
 // cache() shares one load between generateMetadata and the page render.
@@ -34,21 +38,25 @@ const loadSharedData = cache(async (sdSlug:string, pageSlug:string) => {
 export async function generateMetadata({ params }: {params:PageParams}): Promise<Metadata> {
   const { sdSlug, pageSlug } = await params;
   const props = await loadSharedData(sdSlug, pageSlug);
+  const churchName = props.config.church.name;
   let title = props.pageData.title;
+  let sentence = Locale.label(title ? "seo.page" : "seo.home");
   if (!title) {
     switch (pageSlug) {
-      case "votd": title = Locale.label("pageSlug.verseOfTheDay"); break;
-      case "bible": title = Locale.label("pageSlug.bible"); break;
-      case "sermons": title = Locale.label("pageSlug.sermons"); break;
-      case "donate": title = Locale.label("pageSlug.donate"); break;
-      case "stream": title = Locale.label("pageSlug.liveStream"); break;
+      case "votd": title = Locale.label("pageSlug.verseOfTheDay"); sentence = Locale.label("seo.page"); break;
+      case "bible": title = Locale.label("pageSlug.bible"); sentence = Locale.label("seo.page"); break;
+      case "sermons": title = Locale.label("pageSlug.sermons"); sentence = Locale.label("seo.sermons"); break;
+      case "donate": title = Locale.label("pageSlug.donate"); sentence = Locale.label("seo.donate"); break;
+      case "stream": title = Locale.label("pageSlug.liveStream"); sentence = Locale.label("seo.stream"); break;
     }
   }
-  const churchName = props.config.church.name;
-  const description = props.pageData?.metaDescription || title || churchName;
-  const metadata = MetaHelper.getMetaData(title ? title + " - " + churchName : churchName, description, undefined, props.config.appearance);
+  const own = props.pageData.restricted ? [] : [props.pageData.metaDescription, firstParagraph(props.pageData.sections)];
+  const description = pickDescription(...own, fill(sentence, { page: title, church: churchName }));
+  const metadata = MetaHelper.getMetaData(pageTitle(title, churchName), description, undefined, props.config.appearance);
   // A members-only page shows visitors the same sign-in gate on every such URL, so keep it out of search results.
-  if (props.pageData?.restricted) metadata.robots = { index: false, follow: true };
+  if (props.pageData?.restricted) metadata.robots = NOINDEX;
+  // Built-in pages exist at every church. Without a public home page this church has not put a website out yet.
+  if (!props.pageData?.url && (GENERIC_PAGE_SLUGS.includes(pageSlug) || !props.config.hasWebsite)) metadata.robots = NOINDEX;
   return metadata;
 }
 
@@ -85,8 +93,11 @@ export default async function Home({ params }: { params: PageParams }) {
     );
   }
 
+  const lists = await loadPageLists(config, pageData, sdSlug, fetchCached);
+  const recentSermons = !pageData?.url && pageSlug === "sermons" ? await recentSermonLinks(config, sdSlug, fetchCached) : [];
+
   const getPageContent = () => {
-    let result = <PageLayout config={config} pageData={pageData} />;
+    let result = <PageLayout config={config} pageData={pageData} lists={lists} />;
 
     if (!pageData?.url) {
       switch (pageSlug) {
@@ -94,7 +105,7 @@ export default async function Home({ params }: { params: PageParams }) {
         case "bible": result = wrapDefaultPage(<BiblePage />); break;
         case "donate": result = wrapDefaultPage(<DonatePage config={config} />); break;
         case "stream": result = wrapDefaultPage(<StreamPage config={config} />); break;
-        case "sermons": result = wrapDefaultPage(<SermonsPage config={config} title={Locale.label("pageSlug.sermons")} />); break;
+        case "sermons": result = wrapDefaultPage(<SermonsPage config={config} title={Locale.label("pageSlug.sermons")} recentSermons={recentSermons} />); break;
         default: return notFound();
       }
     }
@@ -109,7 +120,6 @@ export default async function Home({ params }: { params: PageParams }) {
     <>
       <Theme config={config} />
       <ChurchJsonLd config={config} />
-      <EventJsonLd config={config} pageData={pageData} sdSlug={sdSlug} />
       <SermonVideoJsonLd config={config} pageData={pageData} sdSlug={sdSlug} sermonsPage={!pageData?.url && pageSlug === "sermons"} />
       {getPageContent()}
       <Animate />

@@ -2103,6 +2103,21 @@
     "yourInformation": "您的信息",
     "yourType": "您的报名类型"
   },
+  "seo": {
+    "blog": "{church}的新闻和文章。",
+    "comingUp": "即将举行",
+    "donate": "如何向{church}奉献。",
+    "event": "{church}的{event}。",
+    "forms": "{church}的表单。",
+    "groups": "在{church}寻找小组。",
+    "home": "{church}的网站。",
+    "page": "{page}，来自{church}的网站。",
+    "recentSermons": "最近的讲道",
+    "register": "报名参加{church}的{event}。",
+    "sermon": "{sermon}，来自{church}的讲道。",
+    "sermons": "观看或收听{church}的讲道。",
+    "stream": "在线观看{church}。"
+  },
   "serving": {
     "allSlotsFilled": "全部 {} 个名额已满",
     "full": "已满",

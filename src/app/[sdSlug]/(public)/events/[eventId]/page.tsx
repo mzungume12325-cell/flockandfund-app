@@ -10,10 +10,14 @@ import { DefaultPageWrapper } from "@/app/[sdSlug]/(public)/[pageSlug]/component
 import { ConfigHelper, EnvironmentHelper } from "@/helpers";
 import { churchZone } from "@/helpers/churchZone";
 import { firstLine, nextOccurrence } from "@/helpers/EventOccurrences";
-import { MetaHelper } from "@/helpers/MetaHelper";
+import { MetaHelper, NOINDEX } from "@/helpers/MetaHelper";
+import { fill, pageTitle, pickDescription } from "@/helpers/pageText";
 
 type PageParams = Promise<{ sdSlug: string; eventId: string }>;
 type PublicEvent = EventInterface & { roomNames?: string[]; photoUrl?: string; location?: string };
+
+// With sign-up on, an event that is not on the public calendar still opens for people who were sent its link.
+const linkOnly = (event: PublicEvent) => event.visibility !== "public";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +30,15 @@ const loadSharedData = cache(async (sdSlug: string, eventId: string) => {
 });
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
+  await EnvironmentHelper.initServerSide();
   const { sdSlug, eventId } = await params;
   const { config, event } = await loadSharedData(sdSlug, eventId);
   if (!event?.id) return MetaHelper.getMetaData(config.church.name, "", undefined, config.appearance);
-  const appearance = event.photoUrl ? { ...config.appearance, ogImage: event.photoUrl } : config.appearance;
-  return MetaHelper.getMetaData(event.title + " - " + config.church.name, firstLine(event.description) || event.title || "", undefined, appearance);
+  const church = config.church.name;
+  const description = pickDescription(firstLine(event.description), fill(Locale.label("seo.event"), { event: event.title, church }));
+  const metadata = MetaHelper.getMetaData(pageTitle(event.title, church), description, undefined, config.appearance, event.photoUrl);
+  if (linkOnly(event)) metadata.robots = NOINDEX;
+  return metadata;
 }
 
 export default async function EventPage({ params }: { params: PageParams }) {
@@ -50,7 +58,7 @@ export default async function EventPage({ params }: { params: PageParams }) {
   return (
     <>
       <Theme config={config} />
-      <EventPageJsonLd church={config.church} event={event} />
+      {!linkOnly(event) && <EventPageJsonLd church={config.church} event={event} sdSlug={sdSlug} />}
       <DefaultPageWrapper config={config}>
         <EventPageContent event={event} icsUrl={icsUrl} labels={labels} locale={locale} timeZone={timeZone} next={next && { start: next.start.toISOString(), end: next.end.toISOString() }} />
       </DefaultPageWrapper>

@@ -11,6 +11,7 @@ import { publicOrigin } from "@/helpers/siteOrigin";
 import { ConfigurationInterface, fetchCached } from "@/helpers/ConfigHelper";
 import type { PostInterface } from "@/helpers/interfaces";
 import { MetaHelper } from "@/helpers/MetaHelper";
+import { fill, pageTitle } from "@/helpers/pageText";
 import { churchZone, longDay } from "@/helpers/churchZone";
 
 type PageParams = Promise<{ sdSlug: string }>;
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
   const config: ConfigurationInterface = await ConfigHelper.load(sdSlug, "website");
   const base = getBaseUrl(sdSlug);
   const contentApi = ApiHelper.getConfig("ContentApi")?.url;
-  const metadata = MetaHelper.getMetaData(Locale.label("blogPage.blog") + " | " + config.church.name, "", undefined, config.appearance);
+  const metadata = MetaHelper.getMetaData(pageTitle(Locale.label("blogPage.blog"), config.church.name), fill(Locale.label("seo.blog"), { church: config.church.name }), undefined, config.appearance);
   if (contentApi) {
     const rssUrl = contentApi + "/posts/rss/" + config.church.id + "?siteUrl=" + encodeURIComponent(base);
     metadata.alternates = { types: { "application/rss+xml": rssUrl } };

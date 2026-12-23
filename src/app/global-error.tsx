@@ -14,7 +14,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   }, [error]);
 
   return (
-    <html>
+    <html lang="en">
       <body>
         {/* NextError requires statusCode; App Router doesn't expose one, so pass 0 for generic message. */}
         <NextError statusCode={0} />

@@ -2103,6 +2103,21 @@
     "yourInformation": "Ihre Informationen",
     "yourType": "Ihre Anmeldeart"
   },
+  "seo": {
+    "blog": "Neuigkeiten und Artikel von {church}.",
+    "comingUp": "Demnächst",
+    "donate": "So können Sie an {church} spenden.",
+    "event": "{event} bei {church}.",
+    "forms": "Ein Formular von {church}.",
+    "groups": "Finden Sie eine Gruppe bei {church}.",
+    "home": "Die Website von {church}.",
+    "page": "{page}, von der Website von {church}.",
+    "recentSermons": "Neueste Predigten",
+    "register": "Melden Sie sich für {event} bei {church} an.",
+    "sermon": "{sermon}, eine Predigt von {church}.",
+    "sermons": "Predigten von {church} ansehen oder anhören.",
+    "stream": "{church} online ansehen."
+  },
   "serving": {
     "allSlotsFilled": "Alle {} Plätze besetzt",
     "full": "Voll",

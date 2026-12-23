@@ -2103,6 +2103,21 @@
     "yourInformation": "Din informasjon",
     "yourType": "Påmeldingstypen din"
   },
+  "seo": {
+    "blog": "Nyheter og artikler fra {church}.",
+    "comingUp": "Kommende",
+    "donate": "Slik gir du til {church}.",
+    "event": "{event} hos {church}.",
+    "forms": "Et skjema fra {church}.",
+    "groups": "Finn en gruppe hos {church}.",
+    "home": "Nettstedet til {church}.",
+    "page": "{page}, fra nettstedet til {church}.",
+    "recentSermons": "Nyeste prekener",
+    "register": "Meld deg på {event} hos {church}.",
+    "sermon": "{sermon}, en preken fra {church}.",
+    "sermons": "Se eller lytt til prekener fra {church}.",
+    "stream": "Se {church} på nett."
+  },
   "serving": {
     "allSlotsFilled": "Alle {} plasser fylt",
     "full": "Fullt",

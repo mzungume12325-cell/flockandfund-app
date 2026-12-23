@@ -9,6 +9,13 @@ describe("canonicalLink", () => {
     assert.equal(canonicalLink("grace.localtest.me:8301", "http", "/sermons/SER1"), "<http://grace.localtest.me:8301/sermons/SER1>; rel=\"canonical\"");
   });
 
+  it("lowercases an ordinary page, never an id", () => {
+    assert.equal(canonicalLink("grace.b1.church", "https", "/About"), "<https://grace.b1.church/about>; rel=\"canonical\"");
+    for (const path of ["/events/EVT0001a", "/sermons/SER1", "/forms/AbC", "/register/EVT1", "/blog/My-Post", "/Caf%C3%A9"]) {
+      assert.equal(canonicalLink("grace.b1.church", "https", path), "<https://grace.b1.church" + path + ">; rel=\"canonical\"");
+    }
+  });
+
   it("takes the first forwarded host and lowercases it", () => {
     assert.equal(canonicalLink("Grace.B1.church, proxy.internal", "https", "/events"), "<https://grace.b1.church/events>; rel=\"canonical\"");
   });

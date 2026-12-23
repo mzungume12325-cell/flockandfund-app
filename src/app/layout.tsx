@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     // The member app sets data-mobile-theme on <html> before React loads (dark mode without a white flash).
-    <html className={roboto.className} suppressHydrationWarning>
+    <html lang="en" className={roboto.className} suppressHydrationWarning>
       <body>
         <DropMalformedHash />
         {children}

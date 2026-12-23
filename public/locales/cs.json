@@ -2103,6 +2103,21 @@
     "yourInformation": "Vaše informace",
     "yourType": "Váš typ registrace"
   },
+  "seo": {
+    "blog": "Novinky a články: {church}.",
+    "comingUp": "Připravujeme",
+    "donate": "Jak přispět: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Formulář: {church}.",
+    "groups": "Najděte si skupinu: {church}.",
+    "home": "Webové stránky: {church}.",
+    "page": "{page}, z webových stránek: {church}.",
+    "recentSermons": "Nejnovější kázání",
+    "register": "Přihlaste se: {event}, {church}.",
+    "sermon": "{sermon}, kázání, {church}.",
+    "sermons": "Sledujte nebo poslouchejte kázání: {church}.",
+    "stream": "Sledujte online: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Všechna {} místa obsazena",
     "full": "Plno",

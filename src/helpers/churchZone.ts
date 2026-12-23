@@ -44,6 +44,16 @@ export const fromWall = (wall: Date, zone?: string): Date => {
   return new Date(second + offsetAt(second) === wall.getTime() ? second : Math.max(first, second));
 };
 
+/** "2026-12-27T18:00:00-06:00": the moment with the church's own offset; UTC when its zone is unknown. */
+export const isoInZone = (at: Date, zone?: string): string => {
+  if (!zone) return at.toISOString();
+  const wall = toWall(at, zone);
+  const minutes = Math.round((wall.getTime() - Math.floor(at.getTime() / 1000) * 1000) / 60000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const size = Math.abs(minutes);
+  return wall.toISOString().slice(0, 19) + (minutes < 0 ? "-" : "+") + two(Math.floor(size / 60)) + ":" + two(size % 60);
+};
+
 /** "December 22, 2026" on the church's clock, in the church's region. */
 export const longDay = (value: string | Date | null | undefined, region?: string, zone?: string): string => {
   if (!value) return "";

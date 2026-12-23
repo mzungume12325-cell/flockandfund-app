@@ -1,12 +1,17 @@
 import type { AppearanceInterface } from "@churchapps/apphelper";
 import type { Metadata } from "next";
 
+// A real page with nothing of its own for a search result. Visitors and links still reach it.
+export const NOINDEX: Metadata["robots"] = { index: false, follow: true };
+
 export class MetaHelper {
-  static getMetaData = (title?: string, description?: string, ogDescription?: string, appearance?: AppearanceInterface): Metadata => {
+  static getMetaData = (title?: string, description?: string, ogDescription?: string, appearance?: AppearanceInterface, picture?: string | null): Metadata => {
     if (!title) title = "Flock & Fund";
     // Church pages without their own description describe themselves by title, never with B1.church product copy.
     if (!description) description = title;
-    const ogImage = appearance?.ogImage || "https://content.churchapps.org/40/settings/ogImage.png?dt=1717512299395";
+    // The page's own picture (size unknown), else the church's saved one (cropped to 1200x630 when it is uploaded).
+    // With neither there is no picture: never another organisation's logo on a church's link.
+    const images = picture ? [{ url: picture }] : appearance?.ogImage ? [{ url: appearance.ogImage, width: 1200, height: 630 }] : undefined;
     if (!ogDescription) ogDescription = description;
 
     const metadata: Metadata = {
@@ -16,7 +21,7 @@ export class MetaHelper {
         type: "website",
         title,
         description: ogDescription,
-        images: [{ url: ogImage, width: 1200, height: 630 }]
+        ...(images && { images })
       }
     };
 

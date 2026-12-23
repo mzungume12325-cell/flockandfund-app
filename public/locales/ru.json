@@ -2103,6 +2103,21 @@
     "yourInformation": "Ваша информация",
     "yourType": "Ваш тип регистрации"
   },
+  "seo": {
+    "blog": "Новости и статьи: {church}.",
+    "comingUp": "Скоро",
+    "donate": "Как сделать пожертвование: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Форма: {church}.",
+    "groups": "Найдите группу: {church}.",
+    "home": "Сайт: {church}.",
+    "page": "{page}, с сайта: {church}.",
+    "recentSermons": "Последние проповеди",
+    "register": "Запишитесь: {event}, {church}.",
+    "sermon": "{sermon}, проповедь, {church}.",
+    "sermons": "Смотрите или слушайте проповеди: {church}.",
+    "stream": "Смотрите онлайн: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Все {} мест заполнены",
     "full": "Заполнено",

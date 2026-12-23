@@ -1,12 +1,14 @@
 import { PageInterface } from "@/helpers/interfaces";
-import { ConfigHelper } from "@/helpers/ConfigHelper";
+import { ConfigHelper, fetchCached } from "@/helpers/ConfigHelper";
 import { Theme } from "@/components/Theme";
 import { PageLayout } from "@/components/PageLayout";
 import { ChurchJsonLd } from "@/components/seo/ChurchJsonLd";
-import { EventJsonLd } from "@/components/seo/EventJsonLd";
 import { SermonVideoJsonLd } from "@/components/seo/SermonVideoJsonLd";
 import { Metadata } from "next";
-import { MetaHelper } from "@/helpers/MetaHelper";
+import { MetaHelper, NOINDEX } from "@/helpers/MetaHelper";
+import { fill, firstParagraph, pickDescription } from "@/helpers/pageText";
+import { loadPageLists } from "@/helpers/pageLists";
+import { Locale } from "@churchapps/apphelper";
 import { EnvironmentHelper } from "@/helpers/EnvironmentHelper";
 import "@/styles/vendor/animations.css";
 import { Animate } from "@churchapps/apphelper/website";
@@ -24,11 +26,16 @@ const loadSharedData = (sdSlug: string) => {
 
 
 export async function generateMetadata({ params }: { params: Promise<PageParams> }): Promise<Metadata> {
+  await EnvironmentHelper.initServerSide();
   const { sdSlug } = await params;
-  const props = await loadSharedData(sdSlug);
-  const title = props.pageData?.title ? props.pageData.title + " - " + props.config.church.name : props.config.church.name;
-  const description = props.pageData?.metaDescription || props.pageData?.title || props.config.church.name;
-  return MetaHelper.getMetaData(title, description, undefined, props.config.appearance);
+  const { pageData, config } = await loadSharedData(sdSlug);
+  const church = config.church.name;
+  const own = pageData?.restricted ? [] : [pageData?.metaDescription, firstParagraph(pageData?.sections)];
+  // The home page is named after the church itself, not "Home - …".
+  const metadata = MetaHelper.getMetaData(church, pickDescription(...own, fill(Locale.label("seo.home"), { church })), undefined, config.appearance);
+  // A members-only home page shows visitors nothing but the sign-in gate.
+  if (pageData?.restricted) metadata.robots = NOINDEX;
+  return metadata;
 }
 
 const loadData = async (sdSlug: string) => {
@@ -55,12 +62,12 @@ export default async function Home({ params }: { params: Promise<PageParams> }) 
   if (!props.pageData?.url) {
     redirect("/mobile");
   } else {
+    const lists = await loadPageLists(props.config, props.pageData, sdSlug, fetchCached);
     return (<>
       <Theme config={props.config} />
       <ChurchJsonLd config={props.config} />
-      <EventJsonLd config={props.config} pageData={props.pageData} sdSlug={sdSlug} />
       <SermonVideoJsonLd config={props.config} pageData={props.pageData} sdSlug={sdSlug} />
-      <PageLayout config={props.config} pageData={props.pageData} />
+      <PageLayout config={props.config} pageData={props.pageData} lists={lists} />
       <Animate />
     </>);
   }

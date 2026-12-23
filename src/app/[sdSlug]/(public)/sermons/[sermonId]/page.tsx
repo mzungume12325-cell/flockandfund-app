@@ -2,11 +2,13 @@ import React, { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { PlaylistInterface, SermonInterface } from "@churchapps/helpers";
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { Theme } from "@/components";
 import { ConfigHelper, EnvironmentHelper } from "@/helpers";
 import { ConfigurationInterface, fetchCached } from "@/helpers/ConfigHelper";
 import { MetaHelper } from "@/helpers/MetaHelper";
+import { fill, pageTitle, pickDescription } from "@/helpers/pageText";
+import { absoluteUrl } from "@/helpers/siteOrigin";
 import { getSermonEmbed } from "@/helpers/sermonEmbed";
 import { sermonThumbnail } from "@/helpers/sermonList";
 import { sermonAudioUrl, sermonDownloadHref } from "@/app/[sdSlug]/mobile/components/sermonAudio";
@@ -45,15 +47,14 @@ const loadData = async (sdSlug: string, sermonId: string) => {
 };
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
+  await EnvironmentHelper.initServerSide();
   const { sdSlug, sermonId } = await params;
   const { config, sermon } = await loadSharedData(sdSlug, sermonId);
   if (!sermon) return MetaHelper.getMetaData(config.church.name, undefined, undefined, config.appearance);
 
-  const title = (sermon.title || config.church.name) + " - " + config.church.name;
-  const metadata = MetaHelper.getMetaData(title, sermon.description, undefined, config.appearance);
-  if (sermon.thumbnail && metadata.openGraph) {
-    metadata.openGraph.images = [{ url: sermon.thumbnail }];
-  }
+  const church = config.church.name;
+  const description = pickDescription(sermon.description, fill(Locale.label("seo.sermon"), { sermon: sermon.title, church }));
+  const metadata = MetaHelper.getMetaData(pageTitle(sermon.title, church), description, undefined, config.appearance, absoluteUrl(sermon.thumbnail, sdSlug));
   const contentApi = ApiHelper.getConfig("ContentApi")?.url;
   if (contentApi) metadata.alternates = { types: { "application/rss+xml": contentApi + "/sermons/rss/" + config.church.id } };
   return metadata;
@@ -74,7 +75,7 @@ export default async function SermonPage({ params }: { params: PageParams }) {
   return (
     <>
       <Theme config={config} />
-      <SermonJsonLd church={config.church} sermon={sermon} />
+      <SermonJsonLd church={config.church} sermon={sermon} sdSlug={sdSlug} />
       <DefaultPageWrapper config={config}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
           {embedUrl

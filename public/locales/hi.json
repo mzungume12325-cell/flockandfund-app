@@ -2103,6 +2103,21 @@
     "yourInformation": "आपकी जानकारी",
     "yourType": "आपके पंजीकरण का प्रकार"
   },
+  "seo": {
+    "blog": "{church} के समाचार और लेख।",
+    "comingUp": "आगामी",
+    "donate": "{church} को दान कैसे दें।",
+    "event": "{church} में {event}।",
+    "forms": "{church} का एक फ़ॉर्म।",
+    "groups": "{church} में एक समूह खोजें।",
+    "home": "{church} की वेबसाइट।",
+    "page": "{page}, {church} की वेबसाइट से।",
+    "recentSermons": "हाल के उपदेश",
+    "register": "{church} में {event} के लिए साइन अप करें।",
+    "sermon": "{sermon}, {church} का एक उपदेश।",
+    "sermons": "{church} के उपदेश देखें या सुनें।",
+    "stream": "{church} को ऑनलाइन देखें।"
+  },
   "serving": {
     "allSlotsFilled": "सभी {} स्लॉट भर गए",
     "full": "पूर्ण",

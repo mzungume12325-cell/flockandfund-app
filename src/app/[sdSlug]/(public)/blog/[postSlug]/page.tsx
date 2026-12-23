@@ -65,8 +65,7 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
   const { sdSlug, postSlug } = await params;
   const { config, post } = await loadSharedData(sdSlug, postSlug);
   if (!post?.id) return MetaHelper.getMetaData(config.church.name, "", undefined, config.appearance);
-  const appearance = post.photoUrl ? { ...config.appearance, ogImage: post.photoUrl } : config.appearance;
-  return MetaHelper.getMetaData(post.title + " - " + config.church.name, excerptOf(post), undefined, appearance);
+  return MetaHelper.getMetaData(post.title + " - " + config.church.name, excerptOf(post), undefined, config.appearance, post.photoUrl);
 }
 
 export default async function BlogPostPage({ params }: { params: PageParams }) {

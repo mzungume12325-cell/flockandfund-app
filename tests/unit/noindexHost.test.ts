@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isNoindexHost, isNoindexStage } from "../../src/helpers/noindexHost.ts";
+import { isDemoHost, isNoindexHost, isNoindexStage } from "../../src/helpers/noindexHost.ts";
 
 describe("isNoindexHost", () => {
   it("matches staging and demosite tenant hosts", () => {
@@ -11,6 +11,19 @@ describe("isNoindexHost", () => {
   it("does not match production church hosts", () => {
     assert.equal(isNoindexHost("grace.b1.church"), false);
     assert.equal(isNoindexHost("www.gracechurch.org"), false);
+  });
+});
+
+describe("the live sample church", () => {
+  it("is noindex on its live address only", () => {
+    for (const host of ["grace.flockandfund.com", "GRACE.flockandfund.com:443", "grace.flockandfund.com, proxy.internal"]) {
+      assert.equal(isNoindexHost(host), true, host);
+      assert.equal(isDemoHost(host), true, host);
+    }
+    for (const host of ["breathofhope.flockandfund.com", "mygrace.flockandfund.com", "grace.localhost:3301", "grace.localtest.me", "grace.flockandfund.com.example.org", ""]) {
+      assert.equal(isNoindexHost(host), false, host);
+      assert.equal(isDemoHost(host), false, host);
+    }
   });
 });
 

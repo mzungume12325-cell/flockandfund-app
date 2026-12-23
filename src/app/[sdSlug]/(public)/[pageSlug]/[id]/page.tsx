@@ -3,6 +3,7 @@ import { Theme } from "@/components";
 import { ConfigHelper, EnvironmentHelper } from "@/helpers";
 import { ConfigurationInterface } from "@/helpers/ConfigHelper";
 import { MetaHelper } from "@/helpers/MetaHelper";
+import { fill, pageTitle } from "@/helpers/pageText";
 import { Metadata } from "next";
 import "@/styles/vendor/animations.css";
 import { Animate } from "@churchapps/apphelper/website";
@@ -22,11 +23,13 @@ const loadSharedData = (sdSlug:string, pageSlug:string) => {
 };
 
 export async function generateMetadata({ params }: {params:PageParams}): Promise<Metadata> {
+  await EnvironmentHelper.initServerSide();
   const { sdSlug, pageSlug } = await params;
   const props = await loadSharedData(sdSlug, pageSlug);
 
-  const title = Locale.label("pageSlug.metaForms");
-  return MetaHelper.getMetaData(title + " - " + props.config.church.name, title + " - " + props.config.church.name, undefined, props.config.appearance);
+  // Not the form's own name: a form for signed-in people must not give its name away here.
+  const church = props.config.church.name;
+  return MetaHelper.getMetaData(pageTitle(Locale.label("pageSlug.metaForms"), church), fill(Locale.label("seo.forms"), { church }), undefined, props.config.appearance);
 }
 
 const loadData = async (sdSlug:string, _pageSlug:string) => {

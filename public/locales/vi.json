@@ -2103,6 +2103,21 @@
     "yourInformation": "Thông tin của bạn",
     "yourType": "Loại đăng ký của bạn"
   },
+  "seo": {
+    "blog": "Tin tức và bài viết từ {church}.",
+    "comingUp": "Sắp diễn ra",
+    "donate": "Cách dâng hiến cho {church}.",
+    "event": "{event} tại {church}.",
+    "forms": "Biểu mẫu từ {church}.",
+    "groups": "Tìm một nhóm tại {church}.",
+    "home": "Trang web của {church}.",
+    "page": "{page}, từ trang web của {church}.",
+    "recentSermons": "Bài giảng gần đây",
+    "register": "Đăng ký {event} tại {church}.",
+    "sermon": "{sermon}, bài giảng từ {church}.",
+    "sermons": "Xem hoặc nghe bài giảng từ {church}.",
+    "stream": "Xem {church} trực tuyến."
+  },
   "serving": {
     "allSlotsFilled": "Đã lấp đầy tất cả {} chỗ",
     "full": "Đã đầy",

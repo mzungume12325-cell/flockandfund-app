@@ -21,6 +21,47 @@ test.describe("SEO", () => {
     });
   }
 
+  test("the home page is named after the church and says something about it", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    expect(titleOf(html)).toBe("Grace Community Church");
+    expect((metaContent(html, "description") || "").length).toBeGreaterThan(20);
+    expect(html).toMatch(/<html[^>]*lang="en"/);
+  });
+
+  test("no page falls back to a picture with someone else's logo or a localhost address", async ({ request }) => {
+    for (const path of ["/", "/sermons", "/sermons/SER00000007", "/events/EVT00000001"]) {
+      const html = await (await request.get(path)).text();
+      const picture = html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]*)"/)?.[1] || "";
+      expect(picture, path).not.toContain("40/settings/ogImage");
+      expect(picture, path).not.toContain("//localhost");
+    }
+  });
+
+  for (const path of ["/votd", "/bible", "/texting", "/register/EVT00000001"]) {
+    test(`${path} opens but stays out of search`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(200);
+      expect(metaContent(await response.text(), "robots")).toBe("noindex, follow");
+    });
+  }
+
+  test("sermons and events are linked in the served page", async ({ request }) => {
+    expect(await (await request.get("/sermons")).text()).toMatch(/href="\/sermons\/SER/);
+    const home = await (await request.get("/")).text();
+    expect(home).toMatch(/href="\/events\/EVT/);
+    expect(jsonLdBlocks(home).flat().some((b) => b["@type"] === "Event"), "event data belongs on the event's own page").toBe(false);
+  });
+
+  test("an address with capitals names the lower-case page as canonical", async ({ request, baseURL }) => {
+    expect((await request.get("/About")).headers()["link"]).toContain(`<${new URL("/about", baseURL).href}>; rel="canonical"`);
+  });
+
+  test("a church that does not exist has no sitemap", async ({ request, baseURL }) => {
+    const nobody = new URL(baseURL!);
+    nobody.hostname = nobody.hostname.replace(/^grace\./, "nosuchchurch.");
+    expect((await request.get(nobody.origin + "/sitemap.xml")).status()).toBe(404);
+  });
+
   test("the member portal gets no canonical", async ({ request }) => {
     const response = await request.get("/login");
     expect(response.headers()["link"] || "").not.toContain("canonical");
@@ -90,7 +131,8 @@ test.describe("SEO", () => {
     expect(response.status()).toBe(200);
     const event = jsonLdBlocks(await response.text()).find((b) => b["@type"] === "Event");
     expect(event?.name).toBe("Sunday Morning Service");
-    expect(event?.startDate).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(event?.startDate).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|\.\d{3}Z)$/);
+    expect(event?.url).toContain("/events/EVT00000001");
     expect(event?.location?.name).toBe("Grace Community Church");
   });
 
@@ -106,6 +148,29 @@ test.describe("SEO", () => {
       expect(response.status()).toBe(200);
       const event = jsonLdBlocks(await response.text()).find((b) => b["@type"] === "Event");
       expect(event?.location).toEqual({ "@type": "Place", name: "City Park, shelter 3", address: "City Park, shelter 3" });
+    } finally {
+      await apiCall(api, "delete", `${MAIN_API}/content/events/${eventId}`);
+    }
+  });
+
+  // People who were sent the link can open it and sign up; search is not told about it.
+  test("an event shared only by its link stays out of search", async ({ request }) => {
+    const api = await getApi("demo", "ContentApi");
+    const start = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const title = "Seo link only " + Date.now();
+    const saved = await apiCall(api, "post", `${MAIN_API}/content/events`, [{ groupId: "GRP00000004", title, start, end, allDay: false, visibility: "private", registrationEnabled: true }]);
+    expect(saved.ok()).toBeTruthy();
+    const eventId = (await saved.json())[0].id as string;
+    try {
+      for (const path of ["/events/", "/register/"]) {
+        const response = await request.get(path + eventId);
+        expect(response.status(), path).toBe(200);
+        const html = await response.text();
+        expect(metaContent(html, "robots"), path).toBe("noindex, follow");
+        expect(jsonLdBlocks(html).flat().some((b) => b["@type"] === "Event"), path).toBe(false);
+      }
+      expect(await (await request.get("/sitemap.xml")).text()).not.toContain(eventId);
     } finally {
       await apiCall(api, "delete", `${MAIN_API}/content/events/${eventId}`);
     }

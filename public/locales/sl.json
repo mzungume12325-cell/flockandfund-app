@@ -2103,6 +2103,21 @@
     "yourInformation": "Vaši podatki",
     "yourType": "Vaša vrsta prijave"
   },
+  "seo": {
+    "blog": "Novice in članki: {church}.",
+    "comingUp": "Prihaja",
+    "donate": "Kako darovati: {church}.",
+    "event": "{event}, {church}.",
+    "forms": "Obrazec: {church}.",
+    "groups": "Poiščite skupino: {church}.",
+    "home": "Spletna stran: {church}.",
+    "page": "{page}, s spletne strani: {church}.",
+    "recentSermons": "Najnovejše pridige",
+    "register": "Prijavite se: {event}, {church}.",
+    "sermon": "{sermon}, pridiga, {church}.",
+    "sermons": "Oglejte si ali poslušajte pridige: {church}.",
+    "stream": "Glejte na spletu: {church}."
+  },
   "serving": {
     "allSlotsFilled": "Vseh {} mest je zapolnjenih",
     "full": "Polno",

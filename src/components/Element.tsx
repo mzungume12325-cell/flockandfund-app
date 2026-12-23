@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Locale, type AppearanceInterface } from "@churchapps/apphelper";
-import { CalendarElement, Element as AppHelperElement, ElementBlock, registerElementRenderer, setImageOptimizer } from "@churchapps/apphelper/website";
+import { CalendarElement, Element as AppHelperElement, ElementBlock, SermonElement, registerElementRenderer, setImageOptimizer } from "@churchapps/apphelper/website";
 import type { ChurchInterface, EventInterface } from "@churchapps/helpers";
 import { ElementInterface, SectionInterface } from "@/helpers";
 import { LiveStream } from "./video/LiveStream";
@@ -10,6 +10,7 @@ import { FormElement } from "./elements/FormElement";
 import { UpcomingEventsElement } from "./elements/UpcomingEventsElement";
 import { GroupListElement } from "./elements/GroupListElement";
 import { GroupsBrowserElement } from "./elements/GroupsBrowserElement";
+import { ElementLinks } from "./PageLists";
 import { eventPageId } from "@/helpers/EventOccurrences";
 import { b1ImageOptimizer } from "@/helpers/imageOptimizer";
 
@@ -45,11 +46,33 @@ registerElementRenderer("form", (p) => p.church
 // Calendar: "upcoming" renders photo tiles; the month grid links each event to its page.
 registerElementRenderer("calendar", (p) => {
   const churchId = p.church?.id || p.element.churchId || "";
-  if (p.element.answers?.display === "upcoming") return <UpcomingEventsElement key={p.element.id} element={p.element as ElementInterface} churchId={churchId} />;
+  if (p.element.answers?.display === "upcoming") {
+    return (
+      <React.Fragment key={p.element.id}>
+        <UpcomingEventsElement element={p.element as ElementInterface} churchId={churchId} />
+        <ElementLinks elementId={p.element.id} kind="events" alreadyShown />
+      </React.Fragment>
+    );
+  }
   const eventUrl = (e: EventInterface) => "/events/" + eventPageId(e);
   // firstDayOfWeek is not yet declared on ChurchInterface.
   const firstDayOfWeek = (p.church as (ChurchInterface & { firstDayOfWeek?: number }) | undefined)?.firstDayOfWeek ?? 0;
-  return <CalendarElement key={p.element.id} element={p.element} churchId={churchId} firstDayOfWeek={firstDayOfWeek} eventUrl={eventUrl} />;
+  return (
+    <React.Fragment key={p.element.id}>
+      <CalendarElement element={p.element} churchId={churchId} firstDayOfWeek={firstDayOfWeek} eventUrl={eventUrl} />
+      <ElementLinks elementId={p.element.id} kind="events" />
+    </React.Fragment>
+  );
+});
+// Sermons: the standard player opens on playlists, so the newest sermons are linked below it; the other layouts show them already.
+registerElementRenderer("sermons", (p) => {
+  const layout = p.element.answers?.layout;
+  return (
+    <React.Fragment key={p.element.id}>
+      <SermonElement churchId={p.church?.id || ""} appearance={p.churchSettings} element={p.element} />
+      <ElementLinks elementId={p.element.id} kind="sermons" alreadyShown={!!layout && layout !== "browse"} />
+    </React.Fragment>
+  );
 });
 // Group List: a grid, or one row that scrolls by itself when the layout is "autoscroll".
 registerElementRenderer("groupList", (p) => <GroupListElement key={p.element.id} element={p.element as ElementInterface} churchId={p.church?.id || p.element.churchId || ""} />);
