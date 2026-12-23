@@ -120,6 +120,34 @@ describe("links in the page the server sends", () => {
     assert.deepEqual(eventLinks(events, now, { tag: "youth" }), [{ href: "/events/E4", title: "Youth camp", when: undefined }]);
   });
 
+  it("gives both days when an event ends on another day", () => {
+    const event = (id: string, start: string, end: string, extra: object = {}) => ({ id, title: id, visibility: "public", start, end, ...extra });
+    const whens = eventLinks([
+      event("Conference", "2027-01-15T00:00:00Z", "2027-01-16T18:00:00Z"),
+      event("Watch night", "2027-01-01T04:00:00Z", "2027-01-01T06:30:00Z"),
+      // Past midnight in UTC, but one evening for the church.
+      event("Evening", "2027-01-03T23:30:00Z", "2027-01-04T01:00:00Z"),
+      event("Camp", "2027-06-07T05:00:00Z", "2027-06-12T04:59:00Z", { allDay: true }),
+      event("Fast", "2027-06-14T05:00:00Z", "2027-06-15T05:00:00Z", { allDay: true }),
+      event("Retreat", "2027-02-06T00:00:00Z", "2027-02-07T18:00:00Z", { recurrenceRule: "FREQ=YEARLY" })
+    ], now, { zone: chicago }).map((l) => [l.title, l.when]);
+    assert.deepEqual(whens, [
+      ["Watch night", "December 31, 2026, 10:00 PM – January 1, 2027, 12:30 AM"],
+      ["Evening", "January 3, 2027 · 5:30 – 7:00 PM"],
+      ["Conference", "January 14, 2027, 6:00 PM – January 16, 2027, 12:00 PM"],
+      ["Retreat", "February 5, 2027, 6:00 PM – February 7, 2027, 12:00 PM"],
+      ["Camp", "June 7, 2027 – June 11, 2027"],
+      ["Fast", "June 14, 2027"]
+    ]);
+  });
+
+  it("leaves a church's lasting live-stream link out of the recent sermons", () => {
+    const live = { id: "L", title: "Current Live Service", permanentUrl: true };
+    const sermon = { id: "A", title: "Hope", permanentUrl: false, publishDate: "2026-12-13T16:00:00Z" };
+    assert.deepEqual(sermonLinks([live, sermon], { zone: chicago }).map((l) => l.title), ["Hope"]);
+    assert.deepEqual(sermonLinks([live]), []);
+  });
+
   it("lists the newest sermons first, from the element's playlist", () => {
     const sermons = [{ id: "A", title: "Older", playlistId: "P", publishDate: "2026-12-13T16:00:00Z" }, { id: "B", title: "Newer", playlistId: "P", publishDate: "2026-12-21T01:00:00Z", description: "**Hope** for all\nMore" }, { id: "C", title: "Other", playlistId: "Q" }];
     assert.deepEqual(sermonLinks(sermons, { playlistId: "P", zone: chicago }), [

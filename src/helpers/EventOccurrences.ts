@@ -57,11 +57,12 @@ export const eventPageId = (event: EventInterface & { realEventId?: string }) =>
 
 const sameMeridiem = (a: string, b: string) => a.slice(-2) === b.slice(-2);
 
+// Some browsers put a narrow space before PM and the server a plain one; the two must print the same text.
+export const clockTime = (at: Date, locale?: string, timeZone?: string) => at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone }).replace(/\u202f/g, " ");
+
 export const timeRange = (start: Date, end: Date, locale?: string, timeZone?: string) => {
-  const opts: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit", timeZone };
-  // Some browsers put a narrow space before PM and the server a plain one; the two must print the same text.
-  const from = start.toLocaleTimeString(locale, opts).replace(/\u202f/g, " ");
-  const to = end.toLocaleTimeString(locale, opts).replace(/\u202f/g, " ");
+  const from = clockTime(start, locale, timeZone);
+  const to = clockTime(end, locale, timeZone);
   return (sameMeridiem(from, to) ? from.replace(/\s?[AP]M$/i, "") : from) + " – " + to;
 };
 

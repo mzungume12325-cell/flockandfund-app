@@ -6,7 +6,8 @@ import type { ElementInterface, PageInterface } from "./interfaces";
 import type { ConfigurationInterface } from "./ConfigHelper";
 import { getAnswers, walkSections } from "../components/seo/pageElements";
 import { churchZone, longDay } from "./churchZone";
-import { buildOccurrences, eventPageId, firstLine, timeRange } from "./EventOccurrences";
+import { buildOccurrences, clockTime, eventPageId, firstLine, timeRange } from "./EventOccurrences";
+import type { Occurrence } from "./EventOccurrences";
 import { clip } from "./pageText";
 import { newestSermonsFirst } from "./sermonList";
 
@@ -24,6 +25,8 @@ const countOf = (value: unknown) => Math.min(25, Math.max(1, parseInt(String(val
 
 export const sermonLinks = (sermons: unknown, options: { playlistId?: string; count?: number; region?: string; zone?: string } = {}): ListLink[] =>
   newestSermonsFirst(sermons)
+    // A church's lasting live-stream link is kept with its sermons, but it is not one.
+    .filter((s) => !s.permanentUrl)
     .filter((s) => !options.playlistId || s.playlistId === options.playlistId)
     .slice(0, options.count || MAX_LINKS)
     .map((s) => ({
@@ -32,6 +35,18 @@ export const sermonLinks = (sermons: unknown, options: { playlistId?: string; co
       when: longDay(s.publishDate, options.region, options.zone) || undefined,
       about: clip(firstLine(s.description)) || undefined
     }));
+
+/** "January 14, 2027 · 6:00 – 7:00 PM", with both days when it ends on another one: "January 14, 2027, 6:00 PM – January 16, 2027, 12:00 PM". */
+const eventWhen = ({ event, start, end }: Occurrence, region: string | undefined, zone: string): string => {
+  const locale = DateHelper.normalizeLocale(region);
+  // An all-day event that ends at midnight does not reach into the day that begins there.
+  const lastMoment = event.allDay && end > start ? new Date(end.getTime() - 1) : end;
+  const firstDay = longDay(start, region, zone);
+  const lastDay = longDay(lastMoment, region, zone);
+  if (event.allDay) return firstDay === lastDay ? firstDay : firstDay + " – " + lastDay;
+  if (firstDay === lastDay) return firstDay + " · " + timeRange(start, end, locale, zone);
+  return firstDay + ", " + clockTime(start, locale, zone) + " – " + lastDay + ", " + clockTime(end, locale, zone);
+};
 
 // Call EventHelper.ensureInitialized() first. The title and date only: where a group meets does not belong in a list like this.
 export const eventLinks = (events: unknown, now: Date, options: { tag?: string; count?: number; region?: string; zone?: string } = {}): ListLink[] => {
@@ -43,12 +58,12 @@ export const eventLinks = (events: unknown, now: Date, options: { tag?: string; 
   return buildOccurrences(Array.from(byId.values()), now, windowEnd, 1, options.zone)
     .sort((a, b) => a.start.getTime() - b.start.getTime())
     .slice(0, options.count || MAX_LINKS)
-    .map(({ event, start, end }) => {
+    .map((o) => ({
+      href: "/events/" + encodeURIComponent(eventPageId(o.event)),
+      title: o.event.title!,
       // The server's own clock is UTC: with no church time zone a date could be a day out, so only the link is given.
-      const times = event.allDay ? "" : timeRange(start, end, DateHelper.normalizeLocale(options.region), options.zone);
-      const when = options.zone ? [longDay(start, options.region, options.zone), times].filter(Boolean).join(" · ") : undefined;
-      return { href: "/events/" + encodeURIComponent(eventPageId(event)), title: event.title!, when };
-    });
+      when: options.zone ? eventWhen(o, options.region, options.zone) : undefined
+    }));
 };
 
 const loadSermons = (config: ConfigurationInterface, sdSlug: string, fetchList: Fetch) => fetchList<SermonInterface[]>("/sermons/public/" + config.church.id, "ContentApi", sdSlug);
