@@ -66,6 +66,42 @@ export const timeRange = (start: Date, end: Date, locale?: string, timeZone?: st
   return (sameMeridiem(from, to) ? from.replace(/\s?[AP]M$/i, "") : from) + " – " + to;
 };
 
+/** "January 14, 2027, 6:00 PM – January 16, 2027, 12:00 PM" when it ends on another day, no times when it lasts all day; undefined for a one-day event. dayText prints a day in the same timeZone. */
+export const bothDays = ({ event, start, end }: Occurrence, dayText: (d: Date) => string, locale?: string, timeZone?: string): string | undefined => {
+  // With no end saved, the hour after the start is only a guess: it must not add a day.
+  if (!event.end || !(end > start)) return undefined;
+  // An all-day event that ends at midnight does not reach into the day that begins there.
+  const lastMoment = event.allDay ? new Date(end.getTime() - 1) : end;
+  const dayKey = (d: Date) => toWall(d, timeZone).toISOString().slice(0, 10);
+  if (dayKey(start) === dayKey(lastMoment)) return undefined;
+  if (event.allDay) return dayText(start) + " – " + dayText(lastMoment);
+  return dayText(start) + ", " + clockTime(start, locale, timeZone) + " – " + dayText(end) + ", " + clockTime(end, locale, timeZone);
+};
+
+/** An event tile's date line, and the zone its month-and-day badge must use to agree with it. Times are on the visitor's clock; an all-day event's days are the church's, when its zone is known. */
+export const tileWhen = (o: Occurrence, churchTimeZone?: string, locale?: string): { line: string; badgeZone?: string } => {
+  const zone = o.event.allDay ? churchTimeZone : undefined;
+  const weekday = (d: Date, timeZone?: string) => d.toLocaleDateString(locale, { weekday: "long", timeZone });
+  const day = (d: Date, timeZone?: string) => weekday(d, timeZone) + ", " + d.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone });
+  const days = bothDays(o, (d) => day(d, zone), locale, zone);
+  if (days) return { line: days, badgeZone: zone };
+  return { line: o.event.allDay ? day(o.start) : weekday(o.start) + ", " + timeRange(o.start, o.end, locale) };
+};
+
+/** The event page's date line, and the text beside "When", which starts with the repeat rule when there is one. note is the name of the clock (" CST"). */
+export const pageWhen = (o: Occurrence, options: { ruleText?: string; locale?: string; timeZone?: string; note?: string } = {}): { dateLine: string; whenText: string } => {
+  const { ruleText, locale, timeZone, note = "" } = options;
+  const day = (d: Date) => d.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone });
+  const days = bothDays(o, day, locale, timeZone);
+  if (days) {
+    const dateLine = days + (o.event.allDay ? "" : note);
+    return { dateLine, whenText: [ruleText, dateLine].filter(Boolean).join(" · ") };
+  }
+  const times = o.event.allDay ? "" : timeRange(o.start, o.end, locale, timeZone) + note;
+  const dateLine = [day(o.start), times].filter(Boolean).join(" · ");
+  return { dateLine, whenText: ruleText ? [ruleText, times].filter(Boolean).join(", ") : dateLine };
+};
+
 export const firstLine = (markdown?: string) => (markdown || "")
   .split(/\r?\n/).map((l) => l.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_`~]/g, "").trim())
   .find((l) => l.length > 0) || "";

@@ -7,7 +7,7 @@ import { MarkdownPreviewLight } from "@churchapps/apphelper/markdown";
 import { EventHelper } from "@churchapps/helpers";
 import type { EventInterface } from "@churchapps/helpers";
 import { zoneNote } from "@/helpers/churchZone";
-import { nextOccurrence, seriesRule, timeRange } from "@/helpers/EventOccurrences";
+import { nextOccurrence, pageWhen, seriesRule } from "@/helpers/EventOccurrences";
 
 export interface EventPageLabels { allEvents: string; when: string; where: string; register: string; addToCalendar: string; }
 
@@ -21,8 +21,6 @@ interface Props {
   timeZone?: string;
   next?: { start: string; end: string };
 }
-
-const longDate = (d: Date, locale: string, timeZone?: string) => d.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone });
 
 export const EventPageContent = ({ event, icsUrl, labels, locale, timeZone, next: serverNext }: Props) => {
   const [when, setWhen] = useState({ start: new Date(serverNext?.start || event.start || ""), end: new Date(serverNext?.end || event.end || event.start || "") });
@@ -46,9 +44,8 @@ export const EventPageContent = ({ event, icsUrl, labels, locale, timeZone, next
   }, [event, timeZone]);
 
   // A visitor elsewhere sees which clock this is; the tiles and the sign-up page print their own.
-  const times = event.allDay || !canTellTime ? "" : timeRange(when.start, when.end, locale, timeZone) + (hydrated ? zoneNote(when.start, locale, timeZone) : "");
-  const dateLine = [canTellTime && longDate(when.start, locale, timeZone), times].filter(Boolean).join(" · ");
-  const whenText = ruleText ? [ruleText, times].filter(Boolean).join(", ") : dateLine;
+  const note = hydrated ? zoneNote(when.start, locale, timeZone) : "";
+  const { dateLine, whenText } = canTellTime ? pageWhen({ event, ...when }, { ruleText, locale, timeZone, note }) : { dateLine: "", whenText: ruleText };
   const rooms = (event.roomNames || []).join(", ");
 
   return (

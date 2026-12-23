@@ -7,20 +7,15 @@ import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import { ApiHelper, CommonEnvironmentHelper, Locale } from "@churchapps/apphelper";
 import { EventHelper, type EventInterface, type GroupInterface } from "@churchapps/helpers";
 import type { ElementInterface } from "@/helpers";
-import { buildOccurrences, eventPageId, firstLine, timeRange, type Occurrence } from "@/helpers/EventOccurrences";
+import { buildOccurrences, eventPageId, firstLine, tileWhen, type Occurrence } from "@/helpers/EventOccurrences";
+import { toWall } from "@/helpers/churchZone";
 import { AutoScrollStrip } from "./AutoScrollStrip";
 
-interface Props { element: ElementInterface; churchId: string; }
+interface Props { element: ElementInterface; churchId: string; timeZone?: string; }
 
 const DEFAULT_TILES = 12;
 
-const whenLine = (o: Occurrence) => {
-  const weekday = o.start.toLocaleDateString(undefined, { weekday: "long" });
-  if (o.event.allDay) return weekday + ", " + o.start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  return weekday + ", " + timeRange(o.start, o.end);
-};
-
-export const UpcomingEventsElement = ({ element, churchId }: Props) => {
+export const UpcomingEventsElement = ({ element, churchId, timeZone }: Props) => {
   const calendarType = element.answers?.calendarType;
   const calendarId = element.answers?.calendarId as string | undefined;
   const tag = ((element.answers?.tag as string | undefined) || "").trim().toLowerCase();
@@ -74,21 +69,22 @@ export const UpcomingEventsElement = ({ element, churchId }: Props) => {
 
   const tiles = (items || []).map((o) => {
     const photo = o.event.photoUrl;
+    const { line, badgeZone } = tileWhen(o, timeZone);
     const groupName = showGroupBadge && o.event.groupId ? groupNames[o.event.groupId] : undefined;
     return (
       <Box key={eventPageId(o.event) + o.start.toISOString()} component={Link} href={"/events/" + eventPageId(o.event)} data-testid="upcoming-event-tile" data-start={o.start.toISOString()}
         sx={{ display: "block", textDecoration: "none", color: "inherit", border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden", bgcolor: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.06)", "&:hover": { boxShadow: 4 } }}>
         <Box sx={{ position: "relative", aspectRatio: "16 / 9", backgroundImage: photo ? "url(" + photo + ")" : undefined, backgroundSize: "cover", backgroundPosition: "center", bgcolor: photo ? undefined : "var(--dark, #1B4965)", display: "flex", alignItems: "center", justifyContent: "center", px: 3 }}>
           <Box sx={{ position: "absolute", left: 14, top: 14, bgcolor: "#fff", borderRadius: 2, px: 1.25, py: 0.75, textAlign: "center", lineHeight: 1.05, boxShadow: "0 1px 3px rgba(0,0,0,.2)" }}>
-            <Typography component="span" sx={{ display: "block", fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "primary.main", textTransform: "uppercase" }}>{o.start.toLocaleDateString(undefined, { month: "short" })}</Typography>
-            <Typography component="span" sx={{ display: "block", fontSize: 20, fontWeight: 700, color: "text.primary" }}>{o.start.getDate()}</Typography>
+            <Typography component="span" sx={{ display: "block", fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "primary.main", textTransform: "uppercase" }}>{o.start.toLocaleDateString(undefined, { month: "short", timeZone: badgeZone })}</Typography>
+            <Typography component="span" sx={{ display: "block", fontSize: 20, fontWeight: 700, color: "text.primary" }}>{toWall(o.start, badgeZone).getUTCDate()}</Typography>
           </Box>
           {groupName && <Typography component="span" data-testid="upcoming-event-group-badge" sx={{ position: "absolute", right: 14, top: 14, maxWidth: "55%", bgcolor: EventHelper.groupColor(o.event.groupId), color: "#fff", borderRadius: 2, px: 1.25, py: 0.5, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", boxShadow: "0 1px 3px rgba(0,0,0,.2)" }}>{groupName}</Typography>}
           {!photo && <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 22, textAlign: "center", fontFamily: "var(--headingFont, inherit)" }}>{o.event.title}</Typography>}
         </Box>
         <Box sx={{ px: 2.25, pt: 2, pb: 2.25 }}>
           <Typography component="h3" sx={{ m: 0, mb: 0.75, fontSize: 18, fontWeight: 700, color: "text.primary" }}>{o.event.title}</Typography>
-          <Typography sx={{ color: "primary.main", fontWeight: 500, fontSize: 15, mb: 1 }}>{whenLine(o)}</Typography>
+          <Typography sx={{ color: "primary.main", fontWeight: 500, fontSize: 15, mb: 1 }}>{line}</Typography>
           <Typography sx={{ color: "text.secondary", fontSize: 15, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{firstLine(o.event.description)}</Typography>
         </Box>
       </Box>

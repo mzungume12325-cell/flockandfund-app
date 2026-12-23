@@ -6,7 +6,7 @@ import type { ElementInterface, PageInterface } from "./interfaces";
 import type { ConfigurationInterface } from "./ConfigHelper";
 import { getAnswers, walkSections } from "../components/seo/pageElements";
 import { churchZone, longDay } from "./churchZone";
-import { buildOccurrences, clockTime, eventPageId, firstLine, timeRange } from "./EventOccurrences";
+import { bothDays, buildOccurrences, eventPageId, firstLine, timeRange } from "./EventOccurrences";
 import type { Occurrence } from "./EventOccurrences";
 import { clip } from "./pageText";
 import { newestSermonsFirst } from "./sermonList";
@@ -37,15 +37,10 @@ export const sermonLinks = (sermons: unknown, options: { playlistId?: string; co
     }));
 
 /** "January 14, 2027 · 6:00 – 7:00 PM", with both days when it ends on another one: "January 14, 2027, 6:00 PM – January 16, 2027, 12:00 PM". */
-const eventWhen = ({ event, start, end }: Occurrence, region: string | undefined, zone: string): string => {
+const eventWhen = (o: Occurrence, region: string | undefined, zone: string): string => {
   const locale = DateHelper.normalizeLocale(region);
-  // An all-day event that ends at midnight does not reach into the day that begins there.
-  const lastMoment = event.allDay && end > start ? new Date(end.getTime() - 1) : end;
-  const firstDay = longDay(start, region, zone);
-  const lastDay = longDay(lastMoment, region, zone);
-  if (event.allDay) return firstDay === lastDay ? firstDay : firstDay + " – " + lastDay;
-  if (firstDay === lastDay) return firstDay + " · " + timeRange(start, end, locale, zone);
-  return firstDay + ", " + clockTime(start, locale, zone) + " – " + lastDay + ", " + clockTime(end, locale, zone);
+  const day = (d: Date) => longDay(d, region, zone);
+  return bothDays(o, day, locale, zone) || day(o.start) + (o.event.allDay ? "" : " · " + timeRange(o.start, o.end, locale, zone));
 };
 
 // Call EventHelper.ensureInitialized() first. The title and date only: where a group meets does not belong in a list like this.

@@ -12,6 +12,7 @@ import { GroupListElement } from "./elements/GroupListElement";
 import { GroupsBrowserElement } from "./elements/GroupsBrowserElement";
 import { ElementLinks } from "./PageLists";
 import { eventPageId } from "@/helpers/EventOccurrences";
+import { churchZone } from "@/helpers/churchZone";
 import { b1ImageOptimizer } from "@/helpers/imageOptimizer";
 
 interface Props {
@@ -49,7 +50,7 @@ registerElementRenderer("calendar", (p) => {
   if (p.element.answers?.display === "upcoming") {
     return (
       <React.Fragment key={p.element.id}>
-        <UpcomingEventsElement element={p.element as ElementInterface} churchId={churchId} />
+        <UpcomingEventsElement element={p.element as ElementInterface} churchId={churchId} timeZone={churchZone(p.church)} />
         <ElementLinks elementId={p.element.id} kind="events" alreadyShown />
       </React.Fragment>
     );
